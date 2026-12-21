@@ -9,6 +9,7 @@ use App\Models\Registration;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\CommunicationService;
+use Carbon\CarbonInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -241,5 +242,36 @@ class RegistrationFlowTest extends TestCase
         $log->refresh();
 
         $this->assertSame(CommunicationLog::STATUS_SENT, $log->status);
+    }
+
+    public function test_ticket_communication_and_event_times_do_not_500(): void
+    {
+        Notification::fake();
+
+        $event = Event::factory()->published()->create([
+            'event_date' => '2027-01-02',
+            'start_time' => '18:30',
+            'end_time' => '01:15',
+        ]);
+        $registration = Registration::factory()->for($event)->create();
+        $ticket = Ticket::factory()->forRegistration($registration)->create();
+        $log = CommunicationLog::factory()->for($registration)->create([
+            'event_id' => $event->id,
+            'ticket_id' => $ticket->id,
+            'type' => CommunicationLog::TYPE_TICKET_ISSUED,
+            'status' => CommunicationLog::STATUS_QUEUED,
+        ]);
+
+        $loaded = CommunicationLog::query()
+            ->with(['registration.event', 'ticket.event', 'ticket.registration'])
+            ->findOrFail($log->id);
+        $this->assertTrue($loaded->ticket->is($ticket));
+
+        (new SendCommunication($log->id))->handle();
+        $this->assertSame(CommunicationLog::STATUS_SENT, $log->fresh()->status);
+
+        $this->assertInstanceOf(CarbonInterface::class, $event->startsAt());
+        $this->assertSame('2027-01-02 18:30', $event->startsAt()->format('Y-m-d H:i'));
+        $this->assertSame('2027-01-03 01:15', $event->endsAt()->format('Y-m-d H:i'));
     }
 }

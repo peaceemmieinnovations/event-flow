@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
 class Event extends Model
@@ -193,19 +194,19 @@ class Event extends Model
         return ! $this->isPaid();
     }
 
-    public function startsAt(): \Illuminate\Support\Carbon
+    public function startsAt(): CarbonInterface
     {
         $start = $this->event_date->copy()->startOfDay();
 
         if ($this->start_time) {
             [$h, $m] = array_pad(explode(':', (string) $this->start_time), 2, '0');
-            $start->setTime((int) $h, (int) $m);
+            $start = $start->setTime((int) $h, (int) $m);
         }
 
         return $start;
     }
 
-    public function endsAt(): \Illuminate\Support\Carbon
+    public function endsAt(): CarbonInterface
     {
         if (! $this->end_time) {
             // No end time: the event runs to the end of its day, so same-day
@@ -218,7 +219,7 @@ class Event extends Model
 
         // Overnight events end the next morning.
         if ($end->lessThanOrEqualTo($this->startsAt())) {
-            $end->addDay();
+            $end = $end->addDay();
         }
 
         return $end;
