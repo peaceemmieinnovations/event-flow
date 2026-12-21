@@ -188,7 +188,8 @@
         <section class="ef-section" data-scroll-section aria-labelledby="planner-band-title">
         <div class="ef-container">
             <div class="sr-planner-band" data-reveal>
-                <p class="ef-eyebrow">✦ Soirra AI Planner</p>
+                <div class="sr-ai-orbit" aria-hidden="true"></div>
+                <p class="sr-ai-badge"><b>✦</b> Soirra AI Planner · the special one</p>
                 <h2 class="ef-heading-xl" id="planner-band-title">One idea in. A complete event out.</h2>
                 <p>Venue brief, budget, vendors, timeline, ticket prices, flyer, social posts, emails, run sheet and check-in — built for you, then one click creates the event and starts selling.</p>
                 <div class="sr-steps"><span>1 · Describe it</span><span>2 · AI builds everything</span><span>3 · Publish &amp; sell tickets</span></div>
