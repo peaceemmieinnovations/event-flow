@@ -43,7 +43,7 @@ class PaymentProcessor
             'event_id' => $event->id,
             'reference' => $this->gateway->newReference(),
             'gateway' => 'paystack',
-            'amount' => (int) $event->price_amount,
+            'amount' => (int) $event->price_amount * max(1, (int) $registration->quantity),
             'currency' => $event->currency ?: 'NGN',
             'status' => Payment::STATUS_PENDING,
         ]);

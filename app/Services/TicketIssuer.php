@@ -4,40 +4,72 @@ namespace App\Services;
 
 use App\Models\Registration;
 use App\Models\Ticket;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class TicketIssuer
 {
     /**
-     * Issue the single ticket that belongs to a registration.
-     *
-     * Idempotent by design: calling this repeatedly returns the same ticket, so
-     * replayed payments or webhooks can never create duplicates.
+     * Issue the first ticket that belongs to a registration.
+     * Kept for legacy callers; group orders use {@see self::issueAll()}.
      */
     public function issue(Registration $registration): Ticket
     {
-        if ($existing = $registration->ticket()->first()) {
-            return $existing;
-        }
+        return $this->issueAll($registration)->first();
+    }
 
-        return DB::transaction(function () use ($registration): Ticket {
-            if ($existing = $registration->ticket()->lockForUpdate()->first()) {
-                return $existing;
+    /**
+     * Issue one ticket per attendee — buyer and every guest they bought for.
+     * Each ticket has its own number, secure token and QR code, so every
+     * attendee can verify and check in by themselves.
+     *
+     * Idempotent: replayed payments/webhooks return the same tickets,
+     * matched by attendee email, never duplicates.
+     *
+     * @return Collection<int, Ticket>
+     */
+    public function issueAll(Registration $registration): Collection
+    {
+        return DB::transaction(function () use ($registration): Collection {
+            $locked = Registration::query()->lockForUpdate()->findOrFail($registration->id);
+            $tickets = collect();
+
+            foreach ($locked->attendeeList() as $attendee) {
+                $email = Str::lower(trim((string) ($attendee['email'] ?? '')));
+
+                $existing = $locked->tickets()
+                    ->whereRaw('LOWER(attendee_email) = ?', [$email])
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($existing) {
+                    $tickets->push($existing);
+                    continue;
+                }
+
+                $tickets->push(Ticket::create([
+                    'registration_id' => $locked->id,
+                    'event_id' => $locked->event_id,
+                    'ticket_number' => $this->uniqueTicketNumber(),
+                    'token' => $this->uniqueToken(),
+                    'ticket_type' => 'general',
+                    'attendee_first_name' => $attendee['first_name'] ?? null,
+                    'attendee_last_name' => $attendee['last_name'] ?? null,
+                    'attendee_email' => $email !== '' ? $email : null,
+                    'attendee_phone' => $attendee['phone'] ?? null,
+                    'user_id' => $email !== '' && Str::lower($locked->email) === $email
+                        ? $locked->user_id
+                        : null,
+                    'status' => 'valid',
+                ]));
             }
 
-            return Ticket::create([
-                'registration_id' => $registration->id,
-                'event_id' => $registration->event_id,
-                'ticket_number' => $this->uniqueTicketNumber(),
-                'token' => $this->uniqueToken(),
-                'ticket_type' => 'general',
-                'status' => 'valid',
-            ]);
+            return $tickets;
         });
     }
 
-    private function uniqueTicketNumber(): string
+    public function uniqueTicketNumber(): string
     {
         do {
             $number = 'SR-'.Str::upper(Str::random(6));
@@ -46,7 +78,7 @@ class TicketIssuer
         return $number;
     }
 
-    private function uniqueToken(): string
+    public function uniqueToken(): string
     {
         do {
             $token = Str::random(64);

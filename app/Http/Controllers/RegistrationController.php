@@ -49,35 +49,75 @@ class RegistrationController extends Controller
             'phone' => ['required', 'string', 'max:40'],
             'organization' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            // Buy for yourself and/or others: buyer_attending + guest list.
+            'buyer_attending' => ['nullable', 'boolean'],
+            'attendees' => ['nullable', 'array', 'max:20'],
+            'attendees.*.first_name' => ['required', 'string', 'max:100'],
+            'attendees.*.last_name' => ['required', 'string', 'max:100'],
+            'attendees.*.email' => ['required', 'email', 'max:255'],
+            'attendees.*.phone' => ['nullable', 'string', 'max:40'],
         ]);
 
-        // Reject a duplicate before doing any work, then re-check inside the
-        // lock so two simultaneous submissions cannot both take the last place.
-        if ($event->registrations()->where('email', $data['email'])->exists()) {
-            return back()
-                ->withInput()
-                ->withErrors(['email' => 'You are already registered for this event.']);
+        $buyerAttending = $request->boolean('buyer_attending', true);
+        $attendees = $this->attendeeList($data, $buyerAttending);
+
+        if ($attendees === []) {
+            return back()->withInput()->withErrors([
+                'attendees' => 'Add at least one attendee: tick "I am attending" or add a guest.',
+            ]);
+        }
+
+        $emails = array_column($attendees, 'email');
+        if (count($emails) !== count(array_unique($emails))) {
+            return back()->withInput()->withErrors([
+                'attendees' => 'Each attendee needs their own email address so they get their own ticket.',
+            ]);
         }
 
         try {
-            $registration = DB::transaction(function () use ($event, $data, $request): Registration {
+            $registration = DB::transaction(function () use ($event, $data, $request, $attendees, $buyerAttending, $emails): Registration {
                 /** @var Event $locked */
                 $locked = Event::query()->lockForUpdate()->findOrFail($event->id);
 
                 $state = $locked->registrationOpenState();
-
                 if (! $state['open']) {
                     throw new HttpException(409, $this->closedMessage($state['reason']));
                 }
 
-                if ($locked->registrations()->where('email', $data['email'])->exists()) {
-                    throw new HttpException(409, 'You are already registered for this event.');
+                $remaining = $locked->spotsRemaining();
+                if ($remaining !== null && count($attendees) > $remaining) {
+                    throw new HttpException(409, $remaining === 0
+                        ? 'This event is fully booked.'
+                        : "Only {$remaining} place(s) left, but you asked for ".count($attendees).' tickets.');
+                }
+
+                // An attendee email may hold only one active ticket per event,
+                // whoever bought it. The buyer may still buy for others.
+                $taken = $locked->registrations()
+                    ->whereIn('status', Event::ACTIVE_REGISTRATION_STATUSES)
+                    ->get()
+                    ->flatMap(fn (Registration $r) => array_column($r->attendeeList(), 'email'))
+                    ->map(fn ($email) => Str::lower((string) $email))
+                    ->all();
+
+                foreach ($emails as $email) {
+                    if (in_array($email, $taken, true)) {
+                        throw new HttpException(409, "{$email} already has a ticket for this event.");
+                    }
                 }
 
                 return $locked->registrations()->create([
-                    ...$data,
+                    'first_name' => $data['first_name'],
+                    'last_name' => $data['last_name'],
+                    'email' => Str::lower($data['email']),
+                    'phone' => $data['phone'],
+                    'organization' => $data['organization'] ?? null,
+                    'notes' => $data['notes'] ?? null,
                     'user_id' => $request->user()?->id,
                     'reference' => $this->newReference(),
+                    'quantity' => count($attendees),
+                    'buyer_attending' => $buyerAttending,
+                    'attendees' => $attendees,
                     'status' => $locked->isFree()
                         ? Registration::STATUS_CONFIRMED
                         : Registration::STATUS_PENDING,
@@ -97,7 +137,7 @@ class RegistrationController extends Controller
         $request->session()->put('registration_reference', $registration->reference);
 
         if ($event->isFree()) {
-            $this->tickets->issue($registration);
+            $this->tickets->issueAll($registration);
             $this->communications->resend($registration);
 
             return to_route('registrations.confirmation', $registration);
@@ -106,6 +146,35 @@ class RegistrationController extends Controller
         $payment = $this->payments->initiate($registration);
 
         return redirect()->away(app(PaystackGateway::class)->initialize($payment, $registration->email));
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return list<array{first_name: string, last_name: string, email: string, phone: ?string}>
+     */
+    private function attendeeList(array $data, bool $buyerAttending): array
+    {
+        $attendees = [];
+
+        if ($buyerAttending) {
+            $attendees[] = [
+                'first_name' => $data['first_name'],
+                'last_name' => $data['last_name'],
+                'email' => Str::lower(trim($data['email'])),
+                'phone' => $data['phone'],
+            ];
+        }
+
+        foreach ($data['attendees'] ?? [] as $guest) {
+            $attendees[] = [
+                'first_name' => $guest['first_name'],
+                'last_name' => $guest['last_name'],
+                'email' => Str::lower(trim($guest['email'])),
+                'phone' => $guest['phone'] ?? null,
+            ];
+        }
+
+        return $attendees;
     }
 
     /**
@@ -118,7 +187,7 @@ class RegistrationController extends Controller
 
         $registration->load([
             'event',
-            'ticket',
+            'ticket', 'tickets',
             'payments' => fn ($query) => $query->latest('id'),
         ]);
 
