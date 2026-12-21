@@ -138,9 +138,9 @@
                         </div>
 
                         <div class="ef-field">
-                            <label class="ef-label" for="phone">Phone</label>
-                            <input class="ef-input" id="phone" name="phone" type="tel" required maxlength="40" autocomplete="tel" value="{{ old('phone') }}">
-                            <p class="ef-field__hint">Used only for urgent updates on the day.</p>
+                            <label class="ef-label" for="phone">Phone <span class="ef-field__optional">optional</span></label>
+                            <input class="ef-input" id="phone" name="phone" type="tel" maxlength="40" autocomplete="tel" value="{{ old('phone') }}">
+                            <p class="ef-field__hint">Optional — used only for urgent updates on the day.</p>
                             @error('phone')<p class="ef-field__error">{{ $message }}</p>@enderror
                         </div>
 
