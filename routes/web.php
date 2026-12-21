@@ -133,3 +133,29 @@ Route::middleware(['auth', 'role:admin,organizer'])
 
         Route::get('analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
     });
+
+/* Soirra gaps: discovery, offline check-in, wallet/calendar, organizer growth, money movement */
+use App\Http\Controllers\GapController;
+Route::get('/discover',[GapController::class,'discover'])->name('discover');
+Route::post('/events/{event}/save',[GapController::class,'saveEvent'])->middleware('auth')->name('events.save');
+Route::get('/tickets/{token}/calendar.ics',[GapController::class,'calendar'])->name('tickets.calendar');
+Route::get('/tickets/{token}/wallet',[GapController::class,'wallet'])->name('tickets.wallet');
+Route::post('/payments/crypto/webhook',[GapController::class,'cryptoWebhook'])->name('payments.crypto.webhook');
+Route::middleware('auth')->group(function(){
+ Route::get('/organizer/growth',[GapController::class,'organizer'])->name('organizer.growth');
+ Route::post('/organizer/events/{event}/tiers',[GapController::class,'storeTier'])->name('organizer.tiers');
+ Route::post('/organizer/events/{event}/promos',[GapController::class,'storePromo'])->name('organizer.promos');
+ Route::post('/organizer/events/{event}/questions',[GapController::class,'storeQuestion'])->name('organizer.questions');
+ Route::post('/organizer/events/{event}/upsells',[GapController::class,'storeUpsell'])->name('organizer.upsells');
+ Route::post('/organizer/registrations/{registration}/approve',[GapController::class,'approve'])->name('organizer.approve');
+ Route::post('/organizer/registrations/{registration}/reject',[GapController::class,'reject'])->name('organizer.reject');
+ Route::post('/organizer/integrations',[GapController::class,'storeIntegration'])->name('organizer.integrations');
+ Route::post('/organizer/payouts',[GapController::class,'requestPayout'])->name('organizer.payouts');
+ Route::post('/organizer/payments/{payment}/refund',[GapController::class,'refund'])->name('organizer.refund');
+ Route::post('/events/{event}/service-request',[GapController::class,'serviceRequest'])->name('events.service-request');
+ Route::post('/payments/{payment}/crypto',[GapController::class,'crypto'])->name('payments.crypto');
+ Route::get('/admin/events/{event}/check-in/offline',[GapController::class,'offlinePage'])->name('admin.tickets.checkin.offline');
+ Route::post('/admin/events/{event}/check-in/devices',[GapController::class,'registerDevice'])->name('admin.tickets.checkin.devices');
+});
+Route::get('/admin/events/{event}/check-in/manifest',[GapController::class,'manifest'])->name('admin.tickets.checkin.manifest');
+Route::post('/admin/events/{event}/check-in/sync',[GapController::class,'sync'])->middleware('throttle:120,1')->name('admin.tickets.checkin.sync');
