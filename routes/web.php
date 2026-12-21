@@ -29,16 +29,16 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/events', [EventController::class, 'index'])->name('events.index');
 Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
 Route::get('/events/{event}/register', [RegistrationController::class, 'create'])->name('registrations.create');
-Route::post('/events/{event}/register', [RegistrationController::class, 'store'])->name('registrations.store');
+Route::post('/events/{event}/register', [RegistrationController::class, 'store'])->middleware('throttle:20,1')->name('registrations.store');
 Route::get('/registrations/{registration}/confirmation', [RegistrationController::class, 'confirmation'])->name('registrations.confirmation');
-Route::post('/registrations/{registration}/resend', [RegistrationController::class, 'resend'])->name('registrations.resend');
+Route::post('/registrations/{registration}/resend', [RegistrationController::class, 'resend'])->middleware('throttle:5,1')->name('registrations.resend');
 
 Route::get('/tickets/{token}', [TicketController::class, 'show'])->name('tickets.show');
 Route::get('/tickets/{token}/print', [TicketController::class, 'print'])->name('tickets.print');
 Route::post('/tickets/{token}/claim', [TicketTransferController::class, 'claim'])->middleware('auth')->name('tickets.claim');
 Route::post('/tickets/{token}/transfer', [TicketTransferController::class, 'transfer'])->middleware('throttle:10,1')->name('tickets.transfer');
 
-Route::get('/payments/callback', [PaymentController::class, 'callback'])->name('payments.callback');
+Route::get('/payments/callback', [PaymentController::class, 'callback'])->middleware('throttle:30,1')->name('payments.callback');
 Route::post('/payments/webhook', [PaymentController::class, 'webhook'])->name('payments.webhook');
 Route::post('/payments/{payment}/retry', [PaymentController::class, 'retry'])->name('payments.retry');
 
@@ -113,8 +113,8 @@ Route::middleware(['auth', 'role:admin,organizer'])
         Route::get('check-in', [TicketManagementController::class, 'checkinIndex'])->name('tickets.checkin.index');
 
         Route::get('events/{event}/check-in', [TicketManagementController::class, 'checkin'])->name('tickets.checkin');
-        Route::post('events/{event}/check-in', [TicketManagementController::class, 'process'])->name('tickets.checkin.process');
-        Route::get('events/{event}/check-in/verify', [TicketManagementController::class, 'verify'])->name('tickets.checkin.verify');
+        Route::post('events/{event}/check-in', [TicketManagementController::class, 'process'])->middleware('throttle:120,1')->name('tickets.checkin.process');
+        Route::get('events/{event}/check-in/verify', [TicketManagementController::class, 'verify'])->middleware('throttle:120,1')->name('tickets.checkin.verify');
 
         Route::get('payments', [PaymentManagementController::class, 'index'])->name('payments.index');
         Route::get('payments/{payment}', [PaymentManagementController::class, 'show'])->name('payments.show');

@@ -103,8 +103,13 @@ class PaymentController extends Controller
             $this->processor->fail($payment, $data);
         } elseif (in_array($event, ['charge.success', 'payment.corrected'], true)) {
             if ($gateway->verificationMatches($payment, $data)) {
-                $this->processor->settle($payment, $data);
-                $this->communications->resend($payment->registration);
+                try {
+                    $this->processor->settle($payment, $data);
+                    $this->communications->resend($payment->registration);
+                } catch (\DomainException) {
+                    // Cancelled/already-paid: acknowledge so gateway stops retrying.
+                    Log::warning('Webhook settle refused for cancelled or already-paid registration.', ['reference' => $reference]);
+                }
             } else {
                 // Keep the payload for reconciliation, but never confirm: the
                 // amount, currency or reference disagrees with what we stored.

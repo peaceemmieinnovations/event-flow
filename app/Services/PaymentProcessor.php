@@ -30,23 +30,27 @@ class PaymentProcessor
             throw new \InvalidArgumentException('Free events do not require a payment.');
         }
 
-        $existing = $registration->payments()
-            ->whereIn('status', [Payment::STATUS_PENDING, Payment::STATUS_SUCCESSFUL])
-            ->latest('id')
-            ->first();
+        return DB::transaction(function () use ($registration, $event): Payment {
+            Registration::query()->lockForUpdate()->findOrFail($registration->id);
 
-        if ($existing) {
-            return $existing;
-        }
+            $existing = $registration->payments()
+                ->whereIn('status', [Payment::STATUS_PENDING, Payment::STATUS_SUCCESSFUL])
+                ->latest('id')
+                ->first();
 
-        return $registration->payments()->create([
+            if ($existing) {
+                return $existing;
+            }
+
+            return $registration->payments()->create([
             'event_id' => $event->id,
             'reference' => $this->gateway->newReference(),
             'gateway' => 'paystack',
             'amount' => (int) $event->price_amount * max(1, (int) $registration->quantity),
             'currency' => $event->currency ?: 'NGN',
-            'status' => Payment::STATUS_PENDING,
-        ]);
+                'status' => Payment::STATUS_PENDING,
+            ]);
+        });
     }
 
     /**
@@ -87,7 +91,11 @@ class PaymentProcessor
             return ['ok' => false, 'reason' => 'mismatch', 'ticket' => null];
         }
 
-        $ticket = $this->settle($payment, $data);
+        try {
+            $ticket = $this->settle($payment, $data);
+        } catch (\DomainException) {
+            return ['ok' => false, 'reason' => 'cancelled', 'ticket' => null];
+        }
 
         return ['ok' => true, 'reason' => null, 'ticket' => $ticket];
     }
@@ -107,6 +115,24 @@ class PaymentProcessor
                 return $this->tickets->issue($locked->registration);
             }
 
+            $registration = $locked->registration;
+
+            // Never resurrect a cancelled order/event, and never settle a
+            // second payment for an order that is already paid.
+            $alreadyPaid = $registration->payments()
+                ->where('status', Payment::STATUS_SUCCESSFUL)
+                ->whereKeyNot($locked->id)->exists();
+
+            if ($alreadyPaid || $registration->isCancelled() || $registration->event->isCancelled()) {
+                Log::warning('Refused to settle payment for cancelled or already-paid registration.', [
+                    'payment_reference' => $locked->reference,
+                    'registration_id' => $registration->id,
+                ]);
+                $locked->update(['metadata' => $this->gateway->safeMetadata($data)]);
+
+                throw new \DomainException('Payment refused: registration cancelled or already paid.');
+            }
+
             $locked->update([
                 'status' => Payment::STATUS_SUCCESSFUL,
                 'paid_at' => now(),
@@ -114,7 +140,6 @@ class PaymentProcessor
                 'metadata' => $this->gateway->safeMetadata($data),
             ]);
 
-            $registration = $locked->registration;
             $registration->update(['status' => Registration::STATUS_CONFIRMED]);
 
             return $this->tickets->issue($registration);

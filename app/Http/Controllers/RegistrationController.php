@@ -93,8 +93,7 @@ class RegistrationController extends Controller
 
                 // An attendee email may hold only one active ticket per event,
                 // whoever bought it. The buyer may still buy for others.
-                $taken = $locked->registrations()
-                    ->whereIn('status', Event::ACTIVE_REGISTRATION_STATUSES)
+                $taken = $locked->activeRegistrations()
                     ->get()
                     ->flatMap(fn (Registration $r) => array_column($r->attendeeList(), 'email'))
                     ->map(fn ($email) => Str::lower((string) $email))

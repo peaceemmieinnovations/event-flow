@@ -233,13 +233,16 @@ class Event extends Model
     /** @return HasMany<Registration, $this> */
     public function activeRegistrations(): HasMany
     {
-        return $this->hasMany(Registration::class)->whereIn('status', self::ACTIVE_REGISTRATION_STATUSES);
+        return $this->hasMany(Registration::class)
+            ->where(fn ($q) => $q->where('status', Registration::STATUS_CONFIRMED)
+                ->orWhere(fn ($q) => $q->where('status', Registration::STATUS_PENDING)
+                    ->where('registered_at', '>=', now()->subMinutes(30))));
     }
 
     public function registeredCount(): int
     {
         // Seats held = sum of order quantities, not number of orders.
-        return (int) ($this->registration_count ?? $this->registrations()->whereIn('status', self::ACTIVE_REGISTRATION_STATUSES)->sum('quantity'));
+        return (int) ($this->registration_count ?? $this->activeRegistrations()->sum('quantity'));
     }
 
     public function checkedInCount(): int

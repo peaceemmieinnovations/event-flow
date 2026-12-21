@@ -205,7 +205,7 @@ class CheckInService
                 self::STATE_ALREADY_CHECKED_IN, self::STATE_PAYMENT_PENDING => 'warning',
                 default => 'danger',
             },
-            'ticket' => $ticket,
+            'ticket' => null, // never leak nested attendee PII to scanners
             'attendee' => $isForeignTicket ? null : $ticket?->attendeeName(),
             'ticket_number' => $ticket?->ticket_number,
             'checked_in_at' => $ticket?->checked_in_at?->format('g:i A'),

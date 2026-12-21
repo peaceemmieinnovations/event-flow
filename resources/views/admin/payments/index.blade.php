@@ -31,7 +31,7 @@
         <x-metric
             label="Webhook"
             :value="$summary['webhook_configured'] ? 'Active' : 'Not configured'"
-            :hint="$summary['webhook_configured'] ? 'Signatures are verified' : 'Set PAYSTACK_WEBHOOK_SECRET to verify deliveries'"
+            :hint="$summary['webhook_configured'] ? 'Signatures are verified' : 'Set PAYSTACK_SECRET_KEY to verify deliveries'"
             :tone="$summary['webhook_configured'] ? 'success' : 'warning'"
         />
     </section>
