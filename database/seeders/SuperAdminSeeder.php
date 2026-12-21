@@ -16,7 +16,7 @@ class SuperAdminSeeder extends Seeder
         $owner = User::firstOrNew(['email' => self::OWNER_EMAIL]);
 
         if (! $owner->exists) {
-            $owner->name = 'EventFlow Owner';
+            $owner->name = 'Soirra Owner';
             $owner->password = Hash::make(Str::password(32));
         }
 

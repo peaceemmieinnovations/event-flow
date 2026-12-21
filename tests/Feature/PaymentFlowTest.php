@@ -24,7 +24,7 @@ class PaymentFlowTest extends TestCase
         parent::setUp();
 
         config([
-            'services.paystack.secret_key' => 'sk_test_eventflow',
+            'services.paystack.secret_key' => 'sk_test_soirra',
         ]);
     }
 
@@ -327,7 +327,7 @@ class PaymentFlowTest extends TestCase
     {
         $this->assertTrue(app(PaystackGateway::class)->hasWebhookSecret());
         $this->assertSame(
-            hash_hmac('sha512', 'raw-body', 'sk_test_eventflow'),
+            hash_hmac('sha512', 'raw-body', 'sk_test_soirra'),
             app(PaystackGateway::class)->signatureFor('raw-body'),
         );
     }

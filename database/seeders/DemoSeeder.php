@@ -67,9 +67,9 @@ class DemoSeeder extends Seeder
     private function users(): array
     {
         return [
-            'organizer' => $this->account('organizer@eventflow.test', 'Demo Organizer', User::ROLE_ORGANIZER),
-            'admin' => $this->account('admin@eventflow.test', 'Demo Administrator', User::ROLE_ADMIN),
-            'attendee' => $this->account('attendee@eventflow.test', 'Demo Attendee', User::ROLE_ATTENDEE),
+            'organizer' => $this->account('organizer@soirra.test', 'Demo Organizer', User::ROLE_ORGANIZER),
+            'admin' => $this->account('admin@soirra.test', 'Demo Administrator', User::ROLE_ADMIN),
+            'attendee' => $this->account('attendee@soirra.test', 'Demo Attendee', User::ROLE_ATTENDEE),
         ];
     }
 
@@ -115,8 +115,8 @@ class DemoSeeder extends Seeder
                 'city' => $definition['city'],
                 'location' => $definition['city'].' Convention Centre',
                 'address' => ($index + 1).' Marina Road',
-                'organizer_name' => 'EventFlow Demo Team',
-                'organizer_email' => 'hello@eventflow.test',
+                'organizer_name' => 'Soirra Demo Team',
+                'organizer_email' => 'hello@soirra.test',
                 'organizer_phone' => '+2348000000000',
                 'event_type' => $definition['type'],
                 'price_amount' => $definition['price'],
@@ -261,8 +261,8 @@ class DemoSeeder extends Seeder
     {
         foreach ([
             [CommunicationLog::TYPE_REGISTRATION_CONFIRMATION, 'Registration confirmed', 'You are registered. Keep this reference handy: '.$registration->reference],
-            [CommunicationLog::TYPE_TICKET_ISSUED, 'Your ticket is ready', 'Your EventFlow ticket is attached below. Show the QR code at the door.'],
-            [CommunicationLog::TYPE_REMINDER_24H, 'Starting tomorrow · '.$event->title, 'Your event starts tomorrow. Your ticket and QR code are in your EventFlow wallet.'],
+            [CommunicationLog::TYPE_TICKET_ISSUED, 'Your ticket is ready', 'Your Soirra ticket is attached below. Show the QR code at the door.'],
+            [CommunicationLog::TYPE_REMINDER_24H, 'Starting tomorrow · '.$event->title, 'Your event starts tomorrow. Your ticket and QR code are in your Soirra wallet.'],
         ] as [$type, $subject, $message]) {
             CommunicationLog::query()->firstOrCreate(
                 ['dedupe_key' => 'r'.$registration->id.':'.$type],

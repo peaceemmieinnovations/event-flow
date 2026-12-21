@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Single entry point for every outbound EventFlow communication.
+ * Single entry point for every outbound Soirra communication.
  *
  * Design rules:
  *  - Delivery is always queued, never performed inline.
@@ -104,7 +104,7 @@ class CommunicationService
             $registration,
             CommunicationLog::TYPE_TICKET_ISSUED,
             'Your ticket is ready · '.$event->title,
-            'Your EventFlow ticket is attached below. Show the QR code at the door.',
+            'Your Soirra ticket is attached below. Show the QR code at the door.',
             force: $force,
         );
     }
