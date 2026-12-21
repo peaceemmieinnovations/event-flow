@@ -89,7 +89,7 @@ class Ticket extends Model
     }
 
     /**
-     * Grouped ticket number for readability, e.g. EF-A1B2C3-D4E5F6.
+     * Grouped ticket number for readability, e.g. SR-A1B2C3-D4E5F6.
      */
     public function displayNumber(): string
     {
