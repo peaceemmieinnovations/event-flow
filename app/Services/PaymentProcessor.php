@@ -46,7 +46,7 @@ class PaymentProcessor
             'event_id' => $event->id,
             'reference' => $this->gateway->newReference(),
             'gateway' => 'paystack',
-            'amount' => (int) $event->price_amount * max(1, (int) $registration->quantity),
+            'amount' => $registration->total_amount ?? ((int) $event->price_amount * max(1, (int) $registration->quantity)),
             'currency' => $event->currency ?: 'NGN',
                 'status' => Payment::STATUS_PENDING,
             ]);
@@ -141,6 +141,8 @@ class PaymentProcessor
             ]);
 
             $registration->update(['status' => Registration::STATUS_CONFIRMED]);
+            app(PricingService::class)->commission($registration);
+            app(PricingService::class)->reserve($registration);
 
             return $this->tickets->issue($registration);
         });
