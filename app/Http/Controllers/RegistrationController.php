@@ -58,7 +58,7 @@ class RegistrationController extends Controller
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:255'],
-            'phone' => ['required', 'string', 'max:40'],
+            'phone' => ['nullable', 'string', 'max:40'],
             'organization' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:2000'],
             // Buy for yourself and/or others: buyer_attending + guest list.
@@ -137,7 +137,7 @@ class RegistrationController extends Controller
                     'first_name' => $data['first_name'],
                     'last_name' => $data['last_name'],
                     'email' => Str::lower($data['email']),
-                    'phone' => $data['phone'],
+                    'phone' => $data['phone'] ?? null,
                     'organization' => $data['organization'] ?? null,
                     'notes' => $data['notes'] ?? null,
                     'user_id' => $request->user()?->id,
@@ -277,7 +277,7 @@ class RegistrationController extends Controller
                 'first_name' => $data['first_name'],
                 'last_name' => $data['last_name'],
                 'email' => Str::lower(trim($data['email'])),
-                'phone' => $data['phone'],
+                'phone' => $data['phone'] ?? null,
             ];
         }
 
