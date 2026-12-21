@@ -45,6 +45,9 @@ return [
     'groq' => ['key' => env('GROQ_API_KEY')],
     'openrouter' => ['key' => env('OPENROUTER_API_KEY')],
 
+    'crypto' => ['webhook_secret'=>env('CRYPTO_WEBHOOK_SECRET'),'addresses'=>['usdt_tron'=>env('CRYPTO_USDT_TRON_ADDRESS'),'usdt_ethereum'=>env('CRYPTO_USDT_ETH_ADDRESS'),'usdc_ethereum'=>env('CRYPTO_USDC_ETH_ADDRESS'),'btc_bitcoin'=>env('CRYPTO_BTC_ADDRESS'),'eth_ethereum'=>env('CRYPTO_ETH_ADDRESS')],'rates'=>['usdt'=>(float)env('CRYPTO_USDT_RATE',1),'usdc'=>(float)env('CRYPTO_USDC_RATE',1),'btc'=>(float)env('CRYPTO_BTC_RATE',0),'eth'=>(float)env('CRYPTO_ETH_RATE',0)]],
+    'apple_wallet' => ['pass_type_id'=>env('APPLE_WALLET_PASS_TYPE_ID'),'certificate_path'=>env('APPLE_WALLET_CERTIFICATE_PATH')],
+    'google_wallet' => ['issuer_id'=>env('GOOGLE_WALLET_ISSUER_ID')],
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

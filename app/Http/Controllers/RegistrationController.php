@@ -3,7 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
-use App\Models\Registration;
+use App\Models\{PromoCode,Registration,TicketTier,Upsell};
+use App\Services\PricingService;
 use App\Services\CommunicationService;
 use App\Services\PaymentProcessor;
 use App\Services\PaystackGateway;
@@ -56,6 +57,7 @@ class RegistrationController extends Controller
             'attendees.*.last_name' => ['required', 'string', 'max:100'],
             'attendees.*.email' => ['required', 'email', 'max:255'],
             'attendees.*.phone' => ['nullable', 'string', 'max:40'],
+            'ticket_tier_id'=>['nullable','integer'],'promo_code'=>['nullable','string','max:40'],'answers'=>['nullable','array'],'affiliate_code'=>['nullable','string','max:40'],'upsells'=>['nullable','array'],'upsells.*.id'=>['required','integer'],'upsells.*.quantity'=>['nullable','integer','min:1','max:20'],'seat_ids'=>['nullable','array','max:21'],'seat_ids.*'=>['integer'],'hold_token'=>['nullable','string'],
         ]);
 
         $buyerAttending = $request->boolean('buyer_attending', true);
@@ -105,7 +107,16 @@ class RegistrationController extends Controller
                     }
                 }
 
-                return $locked->registrations()->create([
+                $tier = !empty($data['ticket_tier_id']) ? TicketTier::where('event_id',$locked->id)->lockForUpdate()->find($data['ticket_tier_id']) : null;
+                if (!empty($data['ticket_tier_id']) && (!$tier || !$tier->onSale() || ($tier->remaining()!==null && $tier->remaining()<count($attendees)))) throw new HttpException(409,'That ticket tier is sold out or not on sale.');
+                $promo = !empty($data['promo_code']) ? PromoCode::where('event_id',$locked->id)->where('code',Str::upper($data['promo_code']))->lockForUpdate()->first() : null;
+                if (!empty($data['promo_code']) && (!$promo || !$promo->usable())) throw new HttpException(409,'That promo code is not valid.');
+                foreach ($locked->customQuestions()->where('required',true)->get() as $q) {
+                    if (empty($data['answers'][$q->id] ?? null)) throw new HttpException(422,'Please answer: '.$q->label);
+                }
+                $upsellRows=[]; foreach($data['upsells']??[] as $u){ $m=Upsell::where('event_id',$locked->id)->where('active',true)->lockForUpdate()->find($u['id']??0); if($m) $upsellRows[]=['model'=>$m,'quantity'=>(int)($u['quantity']??1)]; }
+                $quote=app(PricingService::class)->quote($locked,count($attendees),$tier,$promo,$upsellRows);
+                $registration = $locked->registrations()->create([
                     'first_name' => $data['first_name'],
                     'last_name' => $data['last_name'],
                     'email' => Str::lower($data['email']),
@@ -117,11 +128,16 @@ class RegistrationController extends Controller
                     'quantity' => count($attendees),
                     'buyer_attending' => $buyerAttending,
                     'attendees' => $attendees,
-                    'status' => $locked->isFree()
-                        ? Registration::STATUS_CONFIRMED
-                        : Registration::STATUS_PENDING,
+                    'status' => $locked->requires_approval ? Registration::STATUS_PENDING_APPROVAL : (($locked->isFree()||($quote['total']??1)===0) ? Registration::STATUS_CONFIRMED : Registration::STATUS_PENDING),
                     'registered_at' => now(),
+                    'ticket_tier_id'=>$tier?->id,'promo_code_id'=>$promo?->id,'discount_amount'=>$quote['discount'],
+                    'total_amount'=>$quote['total'],'answers'=>$data['answers']??null,
+                    'affiliate_code'=>!empty($data['affiliate_code'])?Str::upper($data['affiliate_code']):($request->cookie('soirra_ref')?:null),
+                    'approval_status'=>$locked->requires_approval?'pending':'approved',
                 ]);
+                if(!empty($data['seat_ids'])){ if(count($data['seat_ids'])!==count($attendees)) throw new HttpException(422,'Pick one seat per attendee.'); app(\App\Services\SeatService::class)->assign($registration,$data['seat_ids'],$data['hold_token']??null); }
+                foreach($upsellRows as $u){ $registration->upsellItems()->create(['upsell_id'=>$u['model']->id,'quantity'=>$u['quantity'],'amount'=>$u['model']->price_amount*$u['quantity']]); }
+                return $registration;
             });
         } catch (HttpException $exception) {
             return back()->withInput()->withErrors(['email' => $exception->getMessage()]);
@@ -135,8 +151,14 @@ class RegistrationController extends Controller
 
         $request->session()->put('registration_reference', $registration->reference);
 
-        if ($event->isFree()) {
+        if ($registration->status === Registration::STATUS_PENDING_APPROVAL) {
+            return to_route('registrations.confirmation', $registration)->with('status','Registration received — awaiting organizer approval.');
+        }
+        if ($event->isFree() || ($registration->total_amount ?? 1) === 0) {
+            app(PricingService::class)->reserve($registration);
+            app(PricingService::class)->commission($registration);
             $this->tickets->issueAll($registration);
+            app(\App\Services\SeatService::class)->linkTickets($registration);
             $this->communications->resend($registration);
 
             return to_route('registrations.confirmation', $registration);

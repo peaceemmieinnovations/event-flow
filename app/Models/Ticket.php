@@ -32,7 +32,7 @@ class Ticket extends Model
         'transfer_count',
         'status',
         'checked_in_at',
-        'checked_in_by',
+        'checked_in_by','table_seat_id','seat_label',
     ];
 
     /**
@@ -81,6 +81,7 @@ class Ticket extends Model
         return $this->belongsTo(User::class, 'checked_in_by');
     }
 
+    public function seat(){return $this->belongsTo(TableSeat::class,'table_seat_id');}
     public function attendeeName(): string
     {
         $name = trim(($this->attendee_first_name ?? '').' '.($this->attendee_last_name ?? ''));
