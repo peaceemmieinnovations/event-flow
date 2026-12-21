@@ -29,7 +29,17 @@
                     <span class="ef-hero__title-mask"><span data-hero-title-line>Find experiences</span></span>
                     <span class="ef-hero__title-mask"><span data-hero-title-line>worth showing up for.</span></span>
                 </h1>
-                <p class="ef-hero__copy" data-hero-copy data-reveal>Discover unforgettable events, connect with your city, and make plans that become memories.</p>
+                <p class="ef-hero__copy" data-hero-copy data-reveal>Concerts, weddings, conferences, church and community nights — find your people, book in minutes, or let AI plan the whole event for you.</p>
+                <form class="sr-hero-search" action="{{ route('events.index') }}" method="get" role="search" data-reveal>
+                    <input type="search" name="q" placeholder="Search concerts, weddings, conferences…" aria-label="Search events">
+                    <button class="ef-button ef-button--primary" type="submit">Search</button>
+                </form>
+                <div class="sr-trust" data-reveal>
+                    <span>✦ AI plans the whole event</span>
+                    <span>▣ Every guest gets their own QR</span>
+                    <span>⬢ Tables you can pick</span>
+                    <span>₦ Transparent fees</span>
+                </div>
                 <div class="ef-hero__actions" data-hero-actions data-reveal>
                     <x-ui.button :href="route('events.index')" :magnetic="true">Explore Events</x-ui.button>
                     <x-ui.button variant="secondary" :href="auth()->check() ? route('host.events.create') : route('register')">Create an Event</x-ui.button>
@@ -47,6 +57,11 @@
             <span class="ef-hero__scroll-line"></span>
         </div>
     </section>
+
+    <div class="sr-marquee" aria-hidden="true"><div class="sr-marquee__track">
+        <span>Concerts <b>✦</b></span><span>Weddings <b>✦</b></span><span>Conferences <b>✦</b></span><span>Church nights <b>✦</b></span><span>Birthdays <b>✦</b></span><span>Community <b>✦</b></span><span>Corporate <b>✦</b></span><span>Festivals <b>✦</b></span>
+        <span>Concerts <b>✦</b></span><span>Weddings <b>✦</b></span><span>Conferences <b>✦</b></span><span>Church nights <b>✦</b></span><span>Birthdays <b>✦</b></span><span>Community <b>✦</b></span><span>Corporate <b>✦</b></span><span>Festivals <b>✦</b></span>
+    </div></div>
 
     <section class="ef-section ef-featured-events" data-featured-events data-scroll-section aria-labelledby="featured-events-title">
         <div class="ef-container">
@@ -170,6 +185,18 @@
         </div>
     </section>
 
+        <section class="ef-section" data-scroll-section aria-labelledby="planner-band-title">
+        <div class="ef-container">
+            <div class="sr-planner-band" data-reveal>
+                <p class="ef-eyebrow">✦ Soirra AI Planner</p>
+                <h2 class="ef-heading-xl" id="planner-band-title">One idea in. A complete event out.</h2>
+                <p>Venue brief, budget, vendors, timeline, ticket prices, flyer, social posts, emails, run sheet and check-in — built for you, then one click creates the event and starts selling.</p>
+                <div class="sr-steps"><span>1 · Describe it</span><span>2 · AI builds everything</span><span>3 · Publish &amp; sell tickets</span></div>
+                <x-ui.button :href="route('planner.create')">Plan my event with AI</x-ui.button>
+            </div>
+        </div>
+    </section>
+
     <section class="ef-section ef-discovery" id="discovery" data-discovery data-scroll-section aria-labelledby="discovery-title">
         <div class="ef-container">
             <header class="ef-discovery__header" data-discovery-intro>
@@ -194,11 +221,9 @@
                             placeholder="Search events, artists, experiences..."
                             autocomplete="off"
                         >
-                        <button class="ef-discovery__search-status" type="submit" disabled>
-                            Search soon
-                        </button>
+                        <button class="ef-discovery__search-status" type="submit">Search</button>
                     </div>
-                    <p class="ef-discovery__availability-note" id="discovery-search-help">Search is being prepared. Browse the current calendar while we finish it.</p>
+                    <p class="ef-discovery__availability-note" id="discovery-search-help">Search by name, artist, venue or vibe.</p>
                 </form>
 
                 <div class="ef-discovery__filters" data-discovery-filters>

@@ -6,6 +6,11 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#150826">
+    <meta name="description" content="Soirra — discover events, buy tickets for you and your guests, or let AI plan the whole event.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <title>@hasSection('title')@yield('title') &middot; @endif Soirra</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -24,6 +29,7 @@
                     <a class="ef-navigation__link" href="{{ route('events.index') }}" @if (request()->routeIs('events.*')) aria-current="page" @endif>Explore</a>
                     <a class="ef-navigation__link" href="{{ $isHome ? '#categories' : route('events.index') }}" aria-label="Browse event categories">Categories</a>
                     <a class="ef-navigation__link" href="{{ $isHome ? '#discover' : route('events.index') }}" @if ($isHome) aria-current="page" @endif>Discover</a>
+                    <a class="ef-navigation__link" href="{{ route('planner.create') }}" @if (request()->routeIs('planner.*')) aria-current="page" @endif>✦ AI Planner</a>
                 </div>
 
                 <div class="ef-navigation__utilities">
@@ -81,6 +87,7 @@
                     <a href="{{ route('events.index', ['when' => 'weekend']) }}" data-mobile-menu-link>This weekend</a>
                     <a href="{{ $isHome ? '#categories' : route('events.index') }}" data-mobile-menu-link>Categories</a>
                     <a href="{{ $isHome ? '#discover' : route('events.index') }}" data-mobile-menu-link>Discover</a>
+                    <a href="{{ route('planner.create') }}" data-mobile-menu-link>AI Planner</a>
                 </nav>
 
                 <div class="ef-mobile-menu__utilities">
@@ -182,5 +189,11 @@
         </div>
     </footer>
 
+    <nav class="sr-bottom-nav" aria-label="Quick navigation">
+        <a href="{{ route('events.index') }}" @if (request()->routeIs('events.*')) aria-current="page" @endif><span aria-hidden="true">◎</span>Explore</a>
+        <a href="{{ route('planner.create') }}" @if (request()->routeIs('planner.*')) aria-current="page" @endif><span aria-hidden="true">✦</span>AI Planner</a>
+        <a href="{{ auth()->check() ? route('attendee.tickets') : route('login') }}" @if (request()->routeIs('attendee.*')) aria-current="page" @endif><span aria-hidden="true">▣</span>Tickets</a>
+        <a href="{{ auth()->check() ? route('dashboard') : route('register') }}" @if (request()->routeIs('dashboard')) aria-current="page" @endif><span aria-hidden="true">◉</span>{{ auth()->check() ? 'Account' : 'Join' }}</a>
+    </nav>
 </body>
 </html>

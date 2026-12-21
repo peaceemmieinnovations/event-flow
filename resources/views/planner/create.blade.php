@@ -2,9 +2,12 @@
 @section('title', 'New AI event plan')
 @section('content')
 <section class="ef-container ef-container--narrow" data-scroll-section>
-    <p class="ef-eyebrow">AI event planner</p>
+    <div class="sr-page-hero" data-reveal>
+    <p class="ef-eyebrow">✦ AI event planner</p>
     <h1 class="ef-heading-xl">Tell Soirra about your event</h1>
     <p class="ef-lead">Describe the idea once. Soirra builds the complete event: venue brief, budget, vendors, timeline, tickets, flyer, social and email copy, run sheet, check-in and analytics — then one click creates it.</p>
+    <div class="sr-steps"><span>1 · Your idea</span><span>2 · AI builds it</span><span>3 · Publish &amp; sell</span></div>
+    </div>
     <form class="ef-form" method="POST" action="{{ route('planner.store') }}">
         @csrf
         <x-flash />

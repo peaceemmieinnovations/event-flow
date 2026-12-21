@@ -11,6 +11,7 @@ import { setupAdminShell } from './admin-shell';
 import { setupCheckIn } from './check-in';
 import { setupAutoSubmit, setupImagePreview, setupPricingForm, setupSlugField } from './forms';
 import { initializeTicketQr } from './ticket-qr';
+import { setupPremium } from './premium';
 
 const setupPageMotion = (motion) => {
     const cleanups = [
@@ -49,12 +50,14 @@ const boot = () => {
 
     const destroyWorkspace = setupWorkspace();
     const destroyTicketQr = initializeTicketQr();
+    const destroyPremium = setupPremium();
 
     if (import.meta.hot) {
         import.meta.hot.dispose(() => {
             destroyMotion();
             destroyWorkspace();
             destroyTicketQr();
+            destroyPremium();
         });
     }
 };
