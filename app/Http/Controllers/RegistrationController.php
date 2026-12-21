@@ -167,7 +167,7 @@ class RegistrationController extends Controller
 
     private function newReference(): string
     {
-        return 'EF-'.Str::upper(Str::random(8));
+        return 'SR-'.Str::upper(Str::random(8));
     }
 
     private function closedMessage(?string $reason): string

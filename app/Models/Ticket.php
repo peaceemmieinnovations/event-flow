@@ -94,7 +94,7 @@ class Ticket extends Model
     public function displayNumber(): string
     {
         return Str::of($this->ticket_number)
-            ->replaceFirst('EF-', 'EF-')
+            ->replaceFirst('EF-', 'SR-')
             ->upper()
             ->toString();
     }
