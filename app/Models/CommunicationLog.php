@@ -94,6 +94,12 @@ class CommunicationLog extends Model
         return $this->belongsTo(Registration::class);
     }
 
+    /** @return BelongsTo<Ticket, $this> */
+    public function ticket(): BelongsTo
+    {
+        return $this->belongsTo(Ticket::class);
+    }
+
     public function isSent(): bool
     {
         return $this->status === self::STATUS_SENT;
