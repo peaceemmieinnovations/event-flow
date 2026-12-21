@@ -31,7 +31,7 @@
                 </h1>
                 <p class="ef-hero__copy" data-hero-copy data-reveal>Concerts, weddings, conferences, church and community nights — find your people, book in minutes, or let AI plan the whole event for you.</p>
                 <form class="sr-hero-search" action="{{ route('events.index') }}" method="get" role="search" data-reveal>
-                    <input type="search" name="query" placeholder="Search concerts, weddings, conferences…" aria-label="Search events">
+                    <input type="search" name="q" placeholder="Search concerts, weddings, conferences…" aria-label="Search events">
                     <button class="ef-button ef-button--primary" type="submit">Search</button>
                 </form>
                 <div class="sr-trust" data-reveal>
