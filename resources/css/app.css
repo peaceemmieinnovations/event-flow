@@ -4046,12 +4046,13 @@ a.ef-event-card:hover .ef-event-card__title{color:var(--sr-violet)}
 }
 
 /* ============================================================
-   AI Planner — the special page. Original preview brand only:
-   cream #faf6ef, ink #150826, plum #2a1150, coral #ff5a3c,
-   pink #ff3d7e, violet #7c3aed, gold #ffb03a.
-   Fraunces display + Instrument Sans. No new colours/fonts.
+   AI Planner — the special page, in the LIVE palette exactly
+   (pre-c3 deployed design): cream #faf6ef, ink #150826,
+   plum #2a1150, violet #7c3aed, coral #ff5a3c, gold #ffb03a.
+   Hero gradient = live .sr-page-hero gradient, unchanged.
+   Fraunces display + Instrument Sans. No preview colours.
    ============================================================ */
-.sr-ai-hero{position:relative;overflow:hidden;border-radius:2.2rem;padding:clamp(2rem,6vw,4rem);margin-bottom:1.6rem;color:#fff;background:radial-gradient(34rem 20rem at 100% 0%,rgb(255 176 58 / .55),transparent 60%),radial-gradient(28rem 18rem at 0% 110%,rgb(255 61 126 / .45),transparent 60%),linear-gradient(120deg,var(--sr-ink),var(--sr-plum) 48%,var(--sr-violet) 78%,var(--sr-pink));box-shadow:var(--sr-shadow)}
+.sr-ai-hero{position:relative;overflow:hidden;border-radius:2.2rem;padding:clamp(2rem,6vw,4rem);margin-bottom:1.6rem;color:#fff;background:radial-gradient(30rem 18rem at 100% 0%,rgb(255 176 58 / .5),transparent 60%),linear-gradient(120deg,var(--sr-ink),var(--sr-plum) 55%,var(--sr-violet));box-shadow:var(--sr-shadow)}
 .sr-ai-hero h1{color:#fff;font-family:var(--ef-font-display);font-weight:600;letter-spacing:-.02em;max-width:13ch}
 .sr-ai-hero h1 em{font-style:normal;background:var(--sr-grad-warm);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sr-ai-hero .ef-lead{color:rgb(255 255 255 / .88);max-width:38rem}
@@ -4062,20 +4063,19 @@ a.ef-event-card:hover .ef-event-card__title{color:var(--sr-violet)}
 .sr-ai-orbit::before,.sr-ai-orbit::after{content:"✦";position:absolute;color:var(--sr-gold);font-size:1.4rem}
 .sr-ai-orbit::before{top:8%;left:16%}.sr-ai-orbit::after{bottom:10%;right:14%;color:#fff}
 @keyframes sr-spin{to{transform:rotate(360deg)}}
-.sr-ai-photos{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin-top:1.8rem;max-width:44rem}
-.sr-ai-photos img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:1.4rem;border:2px solid rgb(255 255 255 / .35);box-shadow:var(--sr-shadow-sm)}
-.sr-ai-photos img:nth-child(2){transform:translateY(1rem) rotate(1.5deg)}
+.sr-ai-photos{display:grid;grid-template-columns:repeat(2,1fr);gap:.8rem;margin-top:1.8rem;max-width:36rem}
+.sr-ai-photos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:1.4rem;border:2px solid rgb(255 255 255 / .35);box-shadow:var(--sr-shadow-sm)}
+.sr-ai-photos img:nth-child(2){transform:translateY(.8rem) rotate(1.5deg)}
 .sr-ai-photos img:nth-child(1){transform:rotate(-1.5deg)}
-.sr-ai-photos img:nth-child(3){transform:rotate(1deg)}
 .sr-ai-builds{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.8rem;margin:0 0 1.6rem;padding:0;list-style:none}
 .sr-ai-builds li{padding:1rem 1.1rem;border:1px solid var(--ef-border);border-radius:1.4rem;background:#fff;box-shadow:var(--sr-shadow-sm);font-weight:650}
 .sr-ai-builds li span{display:block;font-size:1.25rem;margin-bottom:.3rem}
 .sr-ai-builds li:nth-child(4n+1) span{color:var(--sr-coral)}
 .sr-ai-builds li:nth-child(4n+2) span{color:var(--sr-pink)}
 .sr-ai-builds li:nth-child(4n+3) span{color:var(--sr-violet)}
-.sr-ai-builds li:nth-child(4n+4) span{color:#b97a00}
+.sr-ai-builds li:nth-child(4n+4) span{color:#8a4b00}
 .sr-ai-form{border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,var(--sr-grad) border-box}
-.sr-ai-example{margin:0 0 1.4rem;padding:1rem 1.2rem;border-radius:1.2rem;background:rgb(255 176 58 / .16);color:#6b4400;font-size:.95rem}
+.sr-ai-example{margin:0 0 1.4rem;padding:1rem 1.2rem;border-radius:1.2rem;background:rgb(255 176 58 / .16);color:var(--sr-plum);font-size:.95rem}
 .sr-ai-example b{color:var(--sr-plum)}
 .sr-planner-band .sr-ai-badge{margin-bottom:1rem}
 @media (max-width:44rem){.sr-ai-photos{gap:.55rem}.sr-ai-orbit{width:17rem;height:17rem}}
