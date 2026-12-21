@@ -173,7 +173,12 @@ class CheckInService
                 'checked_in_by' => auth()->id(),
             ]);
 
-            $ticket->registration?->update(['status' => Registration::STATUS_ATTENDED]);
+            // Order is attended once every attendee ticket is checked in.
+            $registration = $ticket->registration;
+            if ($registration && ! $registration->tickets()
+                ->where('status', Event::TICKET_STATUS_VALID)->exists()) {
+                $registration->update(['status' => Registration::STATUS_ATTENDED]);
+            }
 
             return $this->result(self::STATE_CHECKED_IN, $ticket->fresh('registration'));
         });
@@ -201,7 +206,7 @@ class CheckInService
                 default => 'danger',
             },
             'ticket' => $ticket,
-            'attendee' => $isForeignTicket ? null : $ticket?->registration?->attendeeName(),
+            'attendee' => $isForeignTicket ? null : $ticket?->attendeeName(),
             'ticket_number' => $ticket?->ticket_number,
             'checked_in_at' => $ticket?->checked_in_at?->format('g:i A'),
         ];

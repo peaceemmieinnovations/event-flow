@@ -57,6 +57,7 @@ class CommunicationLog extends Model
     protected $fillable = [
         'event_id',
         'registration_id',
+        'ticket_id',
         'recipient_email',
         'type',
         'dedupe_key',

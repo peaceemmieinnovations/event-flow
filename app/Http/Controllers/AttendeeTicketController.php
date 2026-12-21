@@ -47,8 +47,12 @@ class AttendeeTicketController extends Controller
     /** @return Builder<Ticket> */
     private function query(?string $status): Builder
     {
+        $user = auth()->user();
         $query = Ticket::query()
-            ->whereHas('registration', fn ($query) => $query->where('user_id', auth()->id()))
+            ->where(fn ($query) => $query
+                ->where('user_id', $user->id)
+                ->orWhereRaw('LOWER(attendee_email) = ?', [strtolower($user->email)])
+                ->orWhereHas('registration', fn ($q) => $q->where('user_id', $user->id)))
             ->with(['event', 'registration']);
 
         match ($status) {
@@ -67,8 +71,11 @@ class AttendeeTicketController extends Controller
      */
     private function authorizeTicket(Request $request, Ticket $ticket): void
     {
+        $user = $request->user();
         abort_unless(
-            (int) $ticket->registration?->user_id === (int) $request->user()->id,
+            (int) $ticket->user_id === (int) $user->id
+            || (int) $ticket->registration?->user_id === (int) $user->id
+            || strtolower((string) $ticket->attendeeEmail()) === strtolower($user->email),
             403,
         );
     }

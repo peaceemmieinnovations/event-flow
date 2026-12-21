@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\CommunicationLog;
 use App\Models\Registration;
+use App\Models\Ticket;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -26,6 +27,7 @@ class EventLifecycleNotification extends Notification implements ShouldQueue
         public string $type,
         public ?string $subject = null,
         public ?string $message = null,
+        public ?Ticket $ticket = null,
     ) {}
 
     /**
@@ -39,11 +41,11 @@ class EventLifecycleNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $event = $this->registration->event;
-        $ticket = $this->registration->ticket;
+        $ticket = $this->ticket ?? $this->registration->ticket;
 
         $mail = (new MailMessage)
             ->subject($this->subject ?? 'Soirra · '.$event->title)
-            ->greeting('Hello '.$this->registration->first_name.',')
+            ->greeting('Hello '.($ticket?->attendee_first_name ?: $this->registration->first_name).',')
             ->line($this->message ?? 'Here are your Soirra event details.');
 
         $mail->line('When: '.$event->event_date->format('l, F j, Y').' at '.$event->startTimeLabel());
