@@ -21,7 +21,7 @@ final class Money
         'GBP' => '£',
         'GHS' => '₵',
         'ZAR' => 'R',
-        'KES' => 'KSh',
+        'KES' => 'KSh','CAD'=>'CA$','AUD'=>'A$','JPY'=>'¥','CNY'=>'¥','INR'=>'₹','AED'=>'د.إ','XOF'=>'CFA','XAF'=>'FCFA','UGX'=>'USh','TZS'=>'TSh','RWF'=>'RF','ZMW'=>'ZK','EGP'=>'E£','MAD'=>'د.م.',
     ];
 
     public static function symbol(string $currency): string
