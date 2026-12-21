@@ -64,4 +64,26 @@ class SoirraGapsTest extends TestCase{
   $this->expectException(\DomainException::class);
   app(MoneyMovementService::class)->requestPayout($host->id,1000,'NGN','058','0123456789','Peace');
  }
+
+ public function test_group_table_seats_each_guest_own_qr():void{
+  Queue::fake(); $e=Event::factory()->free()->published()->create();
+  \App\Models\EventTable::generate($e,2,4);
+  $seats=\App\Models\TableSeat::orderBy('id')->take(3)->pluck('id')->all();
+  $this->get(route('events.seats',$e))->assertOk()->assertSee('Table 1')->assertSee('Available');
+  $this->post(route('registrations.store',$e),$this->buyer(['seat_ids'=>$seats,
+   'attendees'=>[['first_name'=>'G','last_name'=>'One','email'=>'one@example.test'],['first_name'=>'G','last_name'=>'Two','email'=>'two@example.test']]]))->assertRedirect();
+  $tickets=Ticket::orderBy('id')->get(); $this->assertCount(3,$tickets);
+  $this->assertSame(['T1-S1','T1-S2','T1-S3'],$tickets->pluck('seat_label')->all());
+  $this->assertSame(3,$tickets->pluck('token')->unique()->count());
+  $this->assertSame(3,\App\Models\TableSeat::where('status','sold')->count());
+  // Taken seat cannot be booked again.
+  $this->from(route('registrations.create',$e))->post(route('registrations.store',$e),
+   $this->buyer(['email'=>'x@example.test','seat_ids'=>[$seats[0]]]))->assertSessionHasErrors('email');
+ }
+ public function test_seat_hold_blocks_others():void{
+  $e=Event::factory()->free()->published()->create(); \App\Models\EventTable::generate($e,1,4);
+  $id=\App\Models\TableSeat::first()->id;
+  $this->postJson(route('events.seats.hold',$e),['seat_ids'=>[$id]])->assertOk()->assertJsonStructure(['hold_token']);
+  $this->postJson(route('events.seats.hold',$e),['seat_ids'=>[$id]])->assertStatus(409);
+ }
 }
