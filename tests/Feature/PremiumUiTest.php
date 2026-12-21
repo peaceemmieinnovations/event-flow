@@ -24,4 +24,19 @@ class PremiumUiTest extends TestCase
         $this->assertStringContainsString("route('planner.create')", $layout);
         $this->assertStringContainsString('sr-bottom-nav', $layout);
     }
+
+    public function test_original_preview_brand_is_locked_and_ai_is_special(): void
+    {
+        $css = file_get_contents(resource_path('css/app.css'));
+        foreach (['#faf6ef', '#150826', '#2a1150', '#ff5a3c', '#ff3d7e', '#7c3aed', '#ffb03a', 'Fraunces', 'Instrument Sans', '.sr-ai-hero', '.sr-ai-builds'] as $brand) {
+            $this->assertStringContainsString($brand, $css);
+        }
+        $planner = file_get_contents(resource_path('views/planner/create.blade.php'));
+        $this->assertStringContainsString('sr-ai-hero', $planner);
+        $this->assertStringContainsString('photo-1492684223066-81342ee5ff30', $planner);
+        $this->assertStringContainsString('photo-1511795409834-ef04bbd61622', $planner);
+        $this->assertStringContainsString('photo-1464366400600-7168b8af9bc3', $planner);
+        $home = file_get_contents(resource_path('views/home.blade.php'));
+        $this->assertStringContainsString('photo-1506157786151-b8491531f063', $home);
+    }
 }
