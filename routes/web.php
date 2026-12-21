@@ -159,3 +159,7 @@ Route::middleware('auth')->group(function(){
 });
 Route::get('/admin/events/{event}/check-in/manifest',[GapController::class,'manifest'])->name('admin.tickets.checkin.manifest');
 Route::post('/admin/events/{event}/check-in/sync',[GapController::class,'sync'])->middleware('throttle:120,1')->name('admin.tickets.checkin.sync');
+Route::get('/events/{event}/seats',[GapController::class,'seatMap'])->name('events.seats');
+Route::get('/events/{event}/seats.json',[GapController::class,'seatMapJson'])->name('events.seats.json');
+Route::post('/events/{event}/seats/hold',[GapController::class,'holdSeats'])->middleware('throttle:30,1')->name('events.seats.hold');
+Route::post('/organizer/events/{event}/tables',[GapController::class,'generateTables'])->middleware('auth')->name('organizer.tables');

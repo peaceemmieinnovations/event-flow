@@ -97,5 +97,15 @@ class GapController extends Controller{
   $c=CryptoCharge::where('address',$r->input('address'))->where('status','pending')->latest()->firstOrFail();
   $g->confirmCrypto($c,(string)$r->input('tx_hash')); return response()->json(['ok'=>true]);
  }
+ public function seatMap(Event $event,\App\Services\SeatService $s){ return view('seats.map',['event'=>$event,'map'=>$s->map($event)]); }
+ public function seatMapJson(Event $event,\App\Services\SeatService $s){ return response()->json(['tables'=>$s->map($event)]); }
+ public function holdSeats(Request $r,Event $event,\App\Services\SeatService $s){
+  $d=$r->validate(['seat_ids'=>'required|array|max:21','seat_ids.*'=>'integer']);
+  try{$token=$s->hold($event,$d['seat_ids']);}catch(\DomainException $e){return response()->json(['error'=>$e->getMessage()],409);}
+  return response()->json(['hold_token'=>$token,'held_minutes'=>10]); }
+ public function generateTables(Request $r,Event $event){ $this->own($r,$event);
+  $d=$r->validate(['tables'=>'required|integer|min:1|max:200','seats_per_table'=>'required|integer|min:1|max:20','price_amount'=>'nullable|numeric|min:0']);
+  \App\Models\EventTable::generate($event,$d['tables'],$d['seats_per_table'],isset($d['price_amount'])?(int)round($d['price_amount']*100):null);
+  return back()->with('status','Tables and seats created.'); }
  private function own(Request $r,Event $event):void{ abort_unless($r->user()->isSuperAdmin()||$event->user_id===$r->user()->id,403); }
 }

@@ -57,7 +57,7 @@ class RegistrationController extends Controller
             'attendees.*.last_name' => ['required', 'string', 'max:100'],
             'attendees.*.email' => ['required', 'email', 'max:255'],
             'attendees.*.phone' => ['nullable', 'string', 'max:40'],
-            'ticket_tier_id'=>['nullable','integer'],'promo_code'=>['nullable','string','max:40'],'answers'=>['nullable','array'],'affiliate_code'=>['nullable','string','max:40'],'upsells'=>['nullable','array'],'upsells.*.id'=>['required','integer'],'upsells.*.quantity'=>['nullable','integer','min:1','max:20'],
+            'ticket_tier_id'=>['nullable','integer'],'promo_code'=>['nullable','string','max:40'],'answers'=>['nullable','array'],'affiliate_code'=>['nullable','string','max:40'],'upsells'=>['nullable','array'],'upsells.*.id'=>['required','integer'],'upsells.*.quantity'=>['nullable','integer','min:1','max:20'],'seat_ids'=>['nullable','array','max:21'],'seat_ids.*'=>['integer'],'hold_token'=>['nullable','string'],
         ]);
 
         $buyerAttending = $request->boolean('buyer_attending', true);
@@ -135,6 +135,7 @@ class RegistrationController extends Controller
                     'affiliate_code'=>!empty($data['affiliate_code'])?Str::upper($data['affiliate_code']):($request->cookie('soirra_ref')?:null),
                     'approval_status'=>$locked->requires_approval?'pending':'approved',
                 ]);
+                if(!empty($data['seat_ids'])){ if(count($data['seat_ids'])!==count($attendees)) throw new HttpException(422,'Pick one seat per attendee.'); app(\App\Services\SeatService::class)->assign($registration,$data['seat_ids'],$data['hold_token']??null); }
                 foreach($upsellRows as $u){ $registration->upsellItems()->create(['upsell_id'=>$u['model']->id,'quantity'=>$u['quantity'],'amount'=>$u['model']->price_amount*$u['quantity']]); }
                 return $registration;
             });
@@ -157,6 +158,7 @@ class RegistrationController extends Controller
             app(PricingService::class)->reserve($registration);
             app(PricingService::class)->commission($registration);
             $this->tickets->issueAll($registration);
+            app(\App\Services\SeatService::class)->linkTickets($registration);
             $this->communications->resend($registration);
 
             return to_route('registrations.confirmation', $registration);
