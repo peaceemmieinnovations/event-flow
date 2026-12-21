@@ -13,6 +13,7 @@ use App\Http\Controllers\EventController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\HostEventController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\PlannerController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\TicketTransferController;
@@ -68,6 +69,17 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/my/tickets/{token}', [AttendeeTicketController::class, 'show'])->name('attendee.tickets.show');
     Route::get('/host/events/create', [HostEventController::class, 'create'])->name('host.events.create');
     Route::post('/host/events', [HostEventController::class, 'store'])->name('host.events.store');
+
+    Route::get('/planner', [PlannerController::class, 'index'])->name('planner.index');
+    Route::get('/planner/create', [PlannerController::class, 'create'])->name('planner.create');
+    Route::post('/planner', [PlannerController::class, 'store'])->name('planner.store');
+    Route::get('/planner/{plan}', [PlannerController::class, 'show'])->name('planner.show');
+    Route::post('/planner/{plan}/regenerate', [PlannerController::class, 'regenerate'])->name('planner.regenerate');
+    Route::post('/planner/{plan}/convert', [PlannerController::class, 'convertToEvent'])->name('planner.convert');
+    Route::post('/planner/{plan}/tasks', [PlannerController::class, 'addTask'])->name('planner.tasks.add');
+    Route::post('/planner/{plan}/tasks/{task}/toggle', [PlannerController::class, 'toggleTask'])->name('planner.tasks.toggle');
+    Route::post('/planner/{plan}/budget', [PlannerController::class, 'addBudgetItem'])->name('planner.budget.add');
+    Route::post('/planner/{plan}/vendors', [PlannerController::class, 'addVendor'])->name('planner.vendors.add');
 });
 
 /*

@@ -50,6 +50,7 @@
                                 <ul class="ef-account-menu__links">
                                     <li><a href="{{ route('dashboard') }}">Dashboard</a></li>
                                     <li><a href="{{ route('attendee.tickets') }}">My tickets</a></li>
+                                    <li><a href="{{ route('planner.index') }}">AI planner</a></li>
                                     @if (auth()->user()->isStaff())
                                         <li><a href="{{ route('admin.dashboard') }}">Admin workspace</a></li>
                                     @endif
