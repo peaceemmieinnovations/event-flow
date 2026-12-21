@@ -20,7 +20,7 @@ class RegistrationFactory extends Factory
         return [
             'event_id' => Event::factory(),
             'user_id' => null,
-            'reference' => 'EF-'.Str::upper(Str::random(8)),
+            'reference' => 'SR-'.Str::upper(Str::random(8)),
             'first_name' => fake()->firstName(),
             'last_name' => fake()->lastName(),
             'email' => fake()->unique()->safeEmail(),

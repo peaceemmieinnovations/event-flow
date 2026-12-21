@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Facades\Schedule;
 
-Schedule::command('eventflow:send-reminders')->everyFiveMinutes();
+Schedule::command('soirra:send-reminders')->everyFiveMinutes();
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;

@@ -174,7 +174,7 @@
                     <p class="ef-body">
                         {{ $hasActiveFilters
                             ? 'Try widening your search, or clear the filters to see the full calendar.'
-                            : 'Come back soon, or return home to explore what EventFlow is building.' }}
+                            : 'Come back soon, or return home to explore what Soirra is building.' }}
                     </p>
                     @if ($hasActiveFilters)
                         <x-ui.button variant="secondary" :href="route('events.index')">Clear filters</x-ui.button>

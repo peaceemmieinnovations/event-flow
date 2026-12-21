@@ -75,7 +75,7 @@
 
     <section class="ef-panel" aria-label="Events">
         @if ($events->isEmpty())
-            <x-empty title="No events yet" copy="Create your first EventFlow experience to begin building the calendar.">
+            <x-empty title="No events yet" copy="Create your first Soirra experience to begin building the calendar.">
                 <x-ui.button :href="route('admin.events.create')">Create event</x-ui.button>
             </x-empty>
         @else

@@ -42,9 +42,9 @@ class DemoSeederTest extends TestCase
 
         $this->assertGreaterThan(0, CommunicationLog::where('status', CommunicationLog::STATUS_SENT)->count());
 
-        $this->assertTrue(User::where('email', 'organizer@eventflow.test')->exists());
-        $this->assertTrue(User::where('email', 'admin@eventflow.test')->exists());
-        $this->assertTrue(User::where('email', 'attendee@eventflow.test')->exists());
+        $this->assertTrue(User::where('email', 'organizer@soirra.test')->exists());
+        $this->assertTrue(User::where('email', 'admin@soirra.test')->exists());
+        $this->assertTrue(User::where('email', 'attendee@soirra.test')->exists());
 
         // No mail should be pending from a seed run.
         Queue::assertNothingPushed();

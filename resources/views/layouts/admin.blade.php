@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@hasSection('title')@yield('title') &middot; @endif EventFlow Admin</title>
+    <title>@hasSection('title')@yield('title') &middot; @endif Soirra Admin</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="ef-body ef-page--admin">
@@ -31,7 +31,7 @@
             <div class="ef-admin-sidebar__brand">
                 <a class="ef-brand" href="{{ route('admin.dashboard') }}">
                     <span class="ef-brand__mark" aria-hidden="true"></span>
-                    <span>EventFlow</span>
+                    <span>Soirra</span>
                 </a>
                 <span class="ef-admin-sidebar__tag">Admin</span>
             </div>

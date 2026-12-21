@@ -5,7 +5,7 @@ namespace App\Support;
 /**
  * Formats minor-unit money amounts consistently across the UI.
  *
- * EventFlow stores every amount in the currency's minor unit (kobo for NGN,
+ * Soirra stores every amount in the currency's minor unit (kobo for NGN,
  * cents for USD) so arithmetic stays integral, which means every display value
  * must be converted deliberately rather than by accident.
  */

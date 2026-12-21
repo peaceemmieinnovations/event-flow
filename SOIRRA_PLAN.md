@@ -1,11 +1,11 @@
-# EventFlow Development Roadmap
+# Soirra Development Roadmap
 
-This roadmap describes the intended delivery sequence for EventFlow. Each phase should be designed, implemented, and verified before expanding scope.
+This roadmap describes the intended delivery sequence for Soirra. Each phase should be designed, implemented, and verified before expanding scope.
 
 ## Database foundation
 
 - **Database:** MySQL
-- **Development database:** `eventflow`
+- **Development database:** `soirra`
 - **Migration strategy:** Laravel migrations (`php artisan migrate`)
 
 ## 1. Project Foundation
@@ -16,7 +16,7 @@ This roadmap describes the intended delivery sequence for EventFlow. Each phase 
 
 ## 2. Design System
 
-- Implement the approved tokens, typography, responsive rules, reusable primitives, and accessibility standards in `EVENTFLOW_DESIGN.md`.
+- Implement the approved tokens, typography, responsive rules, reusable primitives, and accessibility standards in `SOIRRA_DESIGN.md`.
 
 ## 3. Landing Page
 

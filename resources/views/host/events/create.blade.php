@@ -8,7 +8,7 @@
             <div>
                 <p class="ef-eyebrow">For event hosts</p>
                 <h1 class="ef-heading-xl">Bring your next gathering to life.</h1>
-                <p class="ef-lead">Submit your event in a few minutes. Our team reviews every listing before it goes live, keeping EventFlow useful and trusted.</p>
+                <p class="ef-lead">Submit your event in a few minutes. Our team reviews every listing before it goes live, keeping Soirra useful and trusted.</p>
             </div>
             <aside class="ef-host-hero__note">
                 <span class="ef-host-hero__number">3-10%</span>
@@ -23,7 +23,7 @@
                 @csrf
                 <div class="ef-host-review-banner">
                     <strong>Every event is reviewed before publishing.</strong>
-                    <span>You'll receive an update after the EventFlow team has checked your details.</span>
+                    <span>You'll receive an update after the Soirra team has checked your details.</span>
                 </div>
 
                 <section class="ef-panel">

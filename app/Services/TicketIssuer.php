@@ -40,7 +40,7 @@ class TicketIssuer
     private function uniqueTicketNumber(): string
     {
         do {
-            $number = 'EF-'.Str::upper(Str::random(6));
+            $number = 'SR-'.Str::upper(Str::random(6));
         } while (Ticket::query()->where('ticket_number', $number)->exists());
 
         return $number;

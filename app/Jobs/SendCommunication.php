@@ -62,7 +62,7 @@ class SendCommunication implements ShouldQueue
 
     private function failLog(CommunicationLog $log, string $message): void
     {
-        Log::warning('EventFlow communication could not be delivered.', [
+        Log::warning('Soirra communication could not be delivered.', [
             'communication_log_id' => $log->id,
             'type' => $log->type,
             'exception' => $message,

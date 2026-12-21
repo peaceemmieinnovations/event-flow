@@ -10,7 +10,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Every attendee-facing EventFlow email. The notification is itself queued so a
+ * Every attendee-facing Soirra email. The notification is itself queued so a
  * slow mail server never delays a registration, payment or check-in.
  */
 class EventLifecycleNotification extends Notification implements ShouldQueue
@@ -42,9 +42,9 @@ class EventLifecycleNotification extends Notification implements ShouldQueue
         $ticket = $this->registration->ticket;
 
         $mail = (new MailMessage)
-            ->subject($this->subject ?? 'EventFlow · '.$event->title)
+            ->subject($this->subject ?? 'Soirra · '.$event->title)
             ->greeting('Hello '.$this->registration->first_name.',')
-            ->line($this->message ?? 'Here are your EventFlow event details.');
+            ->line($this->message ?? 'Here are your Soirra event details.');
 
         $mail->line('When: '.$event->event_date->format('l, F j, Y').' at '.$event->startTimeLabel());
 
@@ -97,7 +97,7 @@ class EventLifecycleNotification extends Notification implements ShouldQueue
             CommunicationLog::TYPE_EVENT_CANCELLED => 'Event cancelled · '.$this->registration->event->title,
             CommunicationLog::TYPE_EVENT_UPDATED => 'Event update · '.$this->registration->event->title,
             CommunicationLog::TYPE_REGISTRATION_STATUS => 'Registration updated · '.$this->registration->event->title,
-            default => 'EventFlow · '.$this->registration->event->title,
+            default => 'Soirra · '.$this->registration->event->title,
         };
     }
 }

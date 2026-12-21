@@ -5,10 +5,10 @@
     $isUsed = $ticket->isCheckedIn();
 @endphp
 
-<article class="ef-ticket {{ $isInvalid || $isUsed ? 'ef-ticket--spent' : '' }}" aria-label="EventFlow ticket for {{ $event?->title }}">
+<article class="ef-ticket {{ $isInvalid || $isUsed ? 'ef-ticket--spent' : '' }}" aria-label="Soirra ticket for {{ $event?->title }}">
     <header class="ef-ticket__header">
         <div>
-            <p class="ef-eyebrow">EventFlow ticket</p>
+            <p class="ef-eyebrow">Soirra ticket</p>
             <h1 class="ef-ticket__title">{{ $event?->title }}</h1>
         </div>
         <span class="ef-ticket__status" data-tone="{{ $isInvalid ? 'danger' : ($isUsed ? 'neutral' : 'success') }}">

@@ -6,7 +6,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@hasSection('title')@yield('title') &middot; @endif EventFlow</title>
+    <title>@hasSection('title')@yield('title') &middot; @endif Soirra</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body @class(['ef-page--home' => $isHome, 'ef-page--standard' => ! $isHome])>
@@ -14,9 +14,9 @@
 
     <header @class(['ef-site-header', 'ef-site-header--overlay' => $isHome]) data-site-header>
         <div class="ef-container ef-site-header__inner">
-            <a class="ef-brand" href="{{ route('home') }}" aria-label="EventFlow home">
+            <a class="ef-brand" href="{{ route('home') }}" aria-label="Soirra home">
                 <span class="ef-brand__mark" aria-hidden="true"></span>
-                <span>EventFlow</span>
+                <span>Soirra</span>
             </a>
 
             <nav class="ef-navigation ef-navigation--desktop" aria-label="Primary navigation">
@@ -117,7 +117,7 @@
                 <div class="ef-site-footer__brand">
                     <a class="ef-brand" href="{{ route('home') }}">
                         <span class="ef-brand__mark" aria-hidden="true"></span>
-                        <span>EventFlow</span>
+                        <span>Soirra</span>
                     </a>
                     <p class="ef-lead">
                         Discover, book, and run events worth making time for. One place from
@@ -175,7 +175,7 @@
             </div>
 
             <div class="ef-site-footer__base">
-                <p class="ef-meta">&copy; {{ now()->year }} EventFlow. All rights reserved.</p>
+                <p class="ef-meta">&copy; {{ now()->year }} Soirra. All rights reserved.</p>
                 <p class="ef-meta">Payments are processed securely and verified server-side before a ticket is issued.</p>
             </div>
         </div>

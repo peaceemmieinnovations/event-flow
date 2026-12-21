@@ -23,7 +23,7 @@ class CommunicationFlowTest extends TestCase
         $event = Event::factory()->published()->happeningInHours(24)->create();
         Registration::factory()->forEvent($event)->confirmed()->create();
 
-        $this->artisan('eventflow:send-reminders')->assertSuccessful();
+        $this->artisan('soirra:send-reminders')->assertSuccessful();
 
         $this->assertDatabaseCount('communication_logs', 1);
         $this->assertDatabaseHas('communication_logs', [
@@ -40,8 +40,8 @@ class CommunicationFlowTest extends TestCase
         $event = Event::factory()->published()->happeningInHours(24)->create();
         Registration::factory()->forEvent($event)->confirmed()->create();
 
-        $this->artisan('eventflow:send-reminders')->assertSuccessful();
-        $this->artisan('eventflow:send-reminders')->assertSuccessful();
+        $this->artisan('soirra:send-reminders')->assertSuccessful();
+        $this->artisan('soirra:send-reminders')->assertSuccessful();
 
         $this->assertDatabaseCount('communication_logs', 1);
         // The job is written once because the second run finds the existing row.
@@ -58,7 +58,7 @@ class CommunicationFlowTest extends TestCase
         Registration::factory()->forEvent($tomorrow)->confirmed()->create();
         Registration::factory()->forEvent($soon)->confirmed()->create();
 
-        $this->artisan('eventflow:send-reminders')->assertSuccessful();
+        $this->artisan('soirra:send-reminders')->assertSuccessful();
 
         $this->assertDatabaseCount('communication_logs', 2);
         $this->assertDatabaseHas('communication_logs', ['type' => CommunicationLog::TYPE_REMINDER_24H, 'subject' => 'Starting tomorrow · Tomorrow Event']);
@@ -72,7 +72,7 @@ class CommunicationFlowTest extends TestCase
         $event = Event::factory()->published()->happeningInHours(6)->create();
         Registration::factory()->forEvent($event)->confirmed()->create();
 
-        $this->artisan('eventflow:send-reminders')->assertSuccessful();
+        $this->artisan('soirra:send-reminders')->assertSuccessful();
 
         $this->assertDatabaseCount('communication_logs', 0);
         Queue::assertNothingPushed();
@@ -89,7 +89,7 @@ class CommunicationFlowTest extends TestCase
             'registration_deadline' => now()->subDays(2),
         ]))->confirmed()->create();
 
-        $this->artisan('eventflow:send-reminders')->assertSuccessful();
+        $this->artisan('soirra:send-reminders')->assertSuccessful();
 
         $this->assertDatabaseCount('communication_logs', 0);
         Queue::assertNothingPushed();
@@ -103,7 +103,7 @@ class CommunicationFlowTest extends TestCase
         Registration::factory()->forEvent($event)->confirmed()->create();
         Registration::factory()->forEvent($event)->pending()->create();
 
-        $this->artisan('eventflow:send-reminders')->assertSuccessful();
+        $this->artisan('soirra:send-reminders')->assertSuccessful();
         $this->assertDatabaseCount('communication_logs', 2);
     }
 
@@ -115,7 +115,7 @@ class CommunicationFlowTest extends TestCase
         Registration::factory()->forEvent($event)->cancelled()->create();
         Registration::factory()->forEvent($event)->attended()->create();
 
-        $this->artisan('eventflow:send-reminders')->assertSuccessful();
+        $this->artisan('soirra:send-reminders')->assertSuccessful();
 
         $this->assertDatabaseCount('communication_logs', 0);
         Queue::assertNothingPushed();

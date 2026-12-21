@@ -39,7 +39,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     /**
-     * Roles that may operate the EventFlow admin area.
+     * Roles that may operate the Soirra admin area.
      *
      * @var list<string>
      */

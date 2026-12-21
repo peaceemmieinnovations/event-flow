@@ -3,7 +3,7 @@
 @section('content')
     <section class="ef-ticket-page" data-scroll-section>
         <div class="ef-container ef-container--narrow">
-            <p class="ef-eyebrow">EventFlow ticket</p>
+            <p class="ef-eyebrow">Soirra ticket</p>
             <h1 class="ef-heading-xl">Your ticket is ready</h1>
             <p class="ef-lead">Present the QR code below at the door. You can also print it for a physical copy.</p>
 

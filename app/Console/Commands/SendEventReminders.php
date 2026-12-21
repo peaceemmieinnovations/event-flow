@@ -18,9 +18,9 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class SendEventReminders extends Command
 {
-    protected $signature = 'eventflow:send-reminders';
+    protected $signature = 'soirra:send-reminders';
 
-    protected $description = 'Queue due EventFlow reminders';
+    protected $description = 'Queue due Soirra reminders';
 
     /**
      * How many minutes either side of the target time still count as "due", so a
@@ -35,7 +35,7 @@ class SendEventReminders extends Command
         24 => [
             'type' => CommunicationLog::TYPE_REMINDER_24H,
             'label' => 'tomorrow',
-            'copy' => 'Your event starts tomorrow. Your ticket and QR code are in your EventFlow wallet.',
+            'copy' => 'Your event starts tomorrow. Your ticket and QR code are in your Soirra wallet.',
         ],
         1 => [
             'type' => CommunicationLog::TYPE_REMINDER_1H,
