@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ScopesOrganizer;
 use App\Http\Controllers\Controller;
 use App\Models\CommunicationLog;
 use App\Models\Event;
@@ -14,6 +15,8 @@ use Illuminate\View\View;
 
 class CommunicationManagementController extends Controller
 {
+    use ScopesOrganizer;
+
     public function __construct(
         private readonly CommunicationService $communications,
     ) {}
@@ -23,6 +26,7 @@ class CommunicationManagementController extends Controller
         $filters = $this->filters($request);
 
         $logs = CommunicationLog::query()
+            ->when($this->isOrganizerOnly($request), fn (Builder $q) => $q->whereHas('event', fn ($e) => $e->where('user_id', $request->user()->id)))
             ->with(['event:id,title', 'registration:id,first_name,last_name,email,reference'])
             ->when($filters['search'], function (Builder $query, string $search): void {
                 $query->where(function (Builder $inner) use ($search): void {
@@ -40,7 +44,7 @@ class CommunicationManagementController extends Controller
 
         return view('admin.communications.index', [
             'logs' => $logs,
-            'events' => Event::query()->orderByDesc('event_date')->get(['id', 'title']),
+            'events' => $this->scopeEvents($request, Event::query())->orderByDesc('event_date')->get(['id', 'title']),
             'filters' => $filters,
             'types' => $this->types(),
             'statuses' => $this->statuses(),
@@ -50,7 +54,7 @@ class CommunicationManagementController extends Controller
 
     public function create(Request $request): View
     {
-        $events = Event::query()
+        $events = $this->scopeEvents($request, Event::query())
             ->orderByDesc('event_date')
             ->get(['id', 'title', 'event_date', 'status']);
 
@@ -65,12 +69,13 @@ class CommunicationManagementController extends Controller
     {
         $data = $request->validate([
             'event_id' => ['required', Rule::exists('events', 'id')],
-            'audience' => ['required', 'string'],
+            'audience' => ['required', Rule::in(array_keys($this->communications->audiences()))],
             'subject' => ['required', 'string', 'max:150'],
             'message' => ['required', 'string', 'max:5000'],
         ]);
 
         $event = Event::query()->findOrFail((int) $data['event_id']);
+        $this->authorizeEvent($request, $event);
 
         $recipients = $this->communications->broadcast(
             $event,

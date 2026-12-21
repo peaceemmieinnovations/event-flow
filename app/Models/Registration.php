@@ -40,6 +40,9 @@ class Registration extends Model
         'event_id',
         'user_id',
         'reference',
+        'quantity',
+        'buyer_attending',
+        'attendees',
         'first_name',
         'last_name',
         'email',
@@ -57,6 +60,9 @@ class Registration extends Model
     {
         return [
             'registered_at' => 'datetime',
+            'quantity' => 'integer',
+            'buyer_attending' => 'boolean',
+            'attendees' => 'array',
         ];
     }
 
@@ -120,6 +126,26 @@ class Registration extends Model
     public function routeNotificationForMail(): string
     {
         return $this->email;
+    }
+
+    /**
+     * Attendees captured at checkout. Falls back to the buyer for legacy
+     * single registrations created before group tickets.
+     *
+     * @return list<array{first_name: string, last_name: string, email: string, phone: ?string}>
+     */
+    public function attendeeList(): array
+    {
+        if (is_array($this->attendees) && $this->attendees !== []) {
+            return array_values($this->attendees);
+        }
+
+        return [[
+            'first_name' => $this->first_name,
+            'last_name' => $this->last_name,
+            'email' => $this->email,
+            'phone' => $this->phone,
+        ]];
     }
 
     public function attendeeName(): string

@@ -94,14 +94,12 @@ class EventController extends Controller
     {
         abort_unless($event->isPublished(), 404);
 
-        $event->loadCount([
-            'registrations as registration_count' => fn ($query) => $query->whereIn('status', Event::ACTIVE_REGISTRATION_STATUSES),
-            'tickets as ticket_count',
-        ]);
+        $event->loadCount(['tickets as ticket_count']);
+        $event->loadSum(['registrations as registration_count' => fn ($query) => $query->whereIn('status', Event::ACTIVE_REGISTRATION_STATUSES)], 'quantity');
 
         $related = Event::query()
             ->published()
-            ->where('event_date', '>=', now())
+            ->where('event_date', '>=', now()->startOfDay())
             ->whereKeyNot($event->id)
             ->when($event->category, fn ($query) => $query->where('category', $event->category))
             ->orderBy('event_date')
@@ -112,7 +110,7 @@ class EventController extends Controller
             $related = $related->concat(
                 Event::query()
                     ->published()
-                    ->where('event_date', '>=', now())
+                    ->where('event_date', '>=', now()->startOfDay())
                     ->whereKeyNot($event->id)
                     ->whereNotIn('id', $related->pluck('id'))
                     ->orderBy('event_date')

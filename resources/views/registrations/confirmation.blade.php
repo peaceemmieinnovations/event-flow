@@ -9,7 +9,7 @@
                     {{ $registration->isPending() ? 'One last step: complete your payment.' : 'You are on the list.' }}
                 </h1>
                 <p class="ef-lead">
-                    {{ $registration->attendeeName() }}, your place for
+                    {{ $registration->attendeeName() }}, your order ({{ $registration->quantity }} ticket(s)) for
                     <strong>{{ $registration->event->title }}</strong>
                     {{ $registration->isPending() ? 'is held while we wait for the payment gateway to confirm.' : 'is confirmed.' }}
                 </p>
@@ -91,11 +91,22 @@
                         <li>Add the event to your calendar so you do not miss it.</li>
                     </ol>
 
+                    @if ($registration->tickets->isNotEmpty())
+                        <h3 class="ef-heading-md">{{ $registration->tickets->count() }} ticket(s) issued</h3>
+                        <ul class="ef-steps">
+                            @foreach ($registration->tickets as $ticket)
+                                <li>
+                                    <strong>{{ $ticket->attendeeName() }}</strong> ({{ $ticket->attendeeEmail() }})
+                                    &middot; <code class="ef-code">{{ $ticket->displayNumber() }}</code>
+                                    &middot; <a class="ef-link" href="{{ route('tickets.show', $ticket->token) }}">View ticket</a>
+                                    &middot; <a class="ef-link" href="{{ route('tickets.print', $ticket->token) }}">Print</a>
+                                </li>
+                            @endforeach
+                        </ul>
+                        <p class="ef-meta">Each attendee has also been emailed their own ticket and QR code.</p>
+                    @endif
+
                     <div class="ef-confirmation__actions">
-                        @if ($registration->ticket)
-                            <x-ui.button :href="route('tickets.show', $registration->ticket->token)">View ticket</x-ui.button>
-                            <a class="ef-button ef-button--secondary" href="{{ route('tickets.print', $registration->ticket->token) }}">Print ticket</a>
-                        @endif
                         <a class="ef-button ef-button--ghost" href="{{ route('events.show', $registration->event) }}">Back to event</a>
                     </div>
 

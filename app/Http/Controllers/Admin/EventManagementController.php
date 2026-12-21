@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ScopesOrganizer;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Payment;
@@ -16,6 +17,8 @@ use Illuminate\View\View;
 
 class EventManagementController extends Controller
 {
+    use ScopesOrganizer;
+
     public function __construct(
         private readonly CommunicationService $communications,
     ) {}
@@ -24,9 +27,9 @@ class EventManagementController extends Controller
     {
         $filters = $this->filters($request);
 
-        $events = Event::query()
+        $events = $this->scopeEvents($request, Event::query())
+            ->withSum(['registrations as registration_count' => fn ($query) => $query->whereIn('status', Event::ACTIVE_REGISTRATION_STATUSES)], 'quantity')
             ->withCount([
-                'registrations as registration_count' => fn ($query) => $query->whereIn('status', Event::ACTIVE_REGISTRATION_STATUSES),
                 'tickets as ticket_count',
                 'tickets as checked_in_count' => fn ($query) => $query->where('status', Event::TICKET_STATUS_CHECKED_IN),
             ])
@@ -54,7 +57,7 @@ class EventManagementController extends Controller
             'filters' => $filters,
             'statuses' => $this->statuses(),
             'types' => $this->types(),
-            'summary' => $this->summary(),
+            'summary' => $this->summary($request),
         ]);
     }
 
@@ -74,14 +77,17 @@ class EventManagementController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $event = Event::create($this->eventData($request));
+        $data = $this->eventData($request);
+        $data['user_id'] = $request->user()->id;
+        $event = Event::create($data);
 
         return to_route('admin.events.index')
             ->with('status', "{$event->title} has been created as a {$event->status} event.");
     }
 
-    public function edit(Event $event): View
+    public function edit(Request $request, Event $event): View
     {
+        $this->authorizeEvent($request, $event);
         return view('admin.events.form', [
             'event' => $event,
             'mode' => 'edit',
@@ -91,16 +97,25 @@ class EventManagementController extends Controller
 
     public function update(Request $request, Event $event): RedirectResponse
     {
-        $previous = $event->only(['title', 'event_date', 'location', 'start_time', 'end_time', 'capacity', 'price_amount']);
-        $event->update($this->eventData($request, $event));
+        $this->authorizeEvent($request, $event);
+        $previous = $event->only(['title', 'event_date', 'location', 'start_time', 'end_time', 'capacity', 'price_amount', 'status']);
+        $data = $this->eventData($request, $event);
+
+        if (($data['capacity'] ?? null) !== null && $data['capacity'] < $event->registeredCount()) {
+            return back()->withInput()->with('error', 'Capacity cannot be below the '.$event->registeredCount().' seats already held.');
+        }
+
+        $event->update($data);
+        $this->applyStatusConsequences($event, $previous['status']);
 
         $this->announceMaterialChange($event, $previous);
 
         return to_route('admin.events.index')->with('status', "{$event->title} has been updated.");
     }
 
-    public function destroy(Event $event): RedirectResponse
+    public function destroy(Request $request, Event $event): RedirectResponse
     {
+        $this->authorizeEvent($request, $event);
         if ($event->registrations()->exists()) {
             return back()->with('error', 'Events with registrations cannot be deleted. Cancel the event instead.');
         }
@@ -118,9 +133,14 @@ class EventManagementController extends Controller
      */
     public function setStatus(Request $request, Event $event): RedirectResponse
     {
+        $this->authorizeEvent($request, $event);
         $data = $request->validate([
             'status' => ['required', Rule::in($this->statuses())],
         ]);
+
+        if ($data['status'] === Event::STATUS_PUBLISHED && $event->isPast()) {
+            return back()->with('error', 'A past event cannot be published.');
+        }
 
         $previous = $event->status;
         $event->update([
@@ -134,14 +154,7 @@ class EventManagementController extends Controller
             return back()->with('status', "{$event->title} is already {$event->status}.");
         }
 
-        if ($event->isCancelled()) {
-            $event->tickets()->update(['status' => Event::TICKET_STATUS_CANCELLED]);
-            $this->communications->eventCancelled($event);
-        }
-
-        if ($previous === Event::STATUS_PUBLISHED && $event->isPublished()) {
-            $this->announceMaterialChange($event, []);
-        }
+        $this->applyStatusConsequences($event, $previous);
 
         return back()->with('status', "{$event->title} is now {$event->status}.");
     }
@@ -225,14 +238,45 @@ class EventManagementController extends Controller
     /**
      * @return array<string, int>
      */
-    private function summary(): array
+    private function summary(Request $request): array
     {
+        $base = fn () => $this->scopeEvents($request, Event::query());
+
         return [
-            'total' => Event::query()->count(),
-            'published' => Event::published()->count(),
-            'drafts' => Event::query()->where('status', Event::STATUS_DRAFT)->count(),
-            'upcoming' => Event::published()->where('event_date', '>=', now())->count(),
+            'total' => $base()->count(),
+            'published' => $base()->where('status', Event::STATUS_PUBLISHED)->count(),
+            'drafts' => $base()->where('status', Event::STATUS_DRAFT)->count(),
+            'pending_review' => $base()->where('status', Event::STATUS_PENDING_REVIEW)->count(),
+            'upcoming' => $base()->where('status', Event::STATUS_PUBLISHED)->where('event_date', '>=', now()->startOfDay())->count(),
         ];
+    }
+
+    /**
+     * One path for lifecycle consequences, whether status changed via the
+     * quick action or the edit form: cancel kills tickets + notifies,
+     * un-cancel restores unused tickets, publish notifies the host.
+     */
+    private function applyStatusConsequences(Event $event, string $previous): void
+    {
+        if ($previous === $event->status) {
+            return;
+        }
+
+        if ($event->isCancelled()) {
+            $event->tickets()->update(['status' => Event::TICKET_STATUS_CANCELLED]);
+            $this->communications->eventCancelled($event);
+        }
+
+        if ($previous === Event::STATUS_CANCELLED && $event->isPublished()) {
+            $event->tickets()
+                ->where('status', Event::TICKET_STATUS_CANCELLED)
+                ->whereNull('checked_in_at')
+                ->update(['status' => Event::TICKET_STATUS_VALID]);
+        }
+
+        if ($event->isPublished() && $previous !== Event::STATUS_PUBLISHED) {
+            $this->communications->hostEventPublished($event);
+        }
     }
 
     /**
@@ -253,7 +297,7 @@ class EventManagementController extends Controller
             'description' => ['required', 'string'],
             'event_date' => ['required', 'date'],
             'start_time' => ['nullable', 'date_format:H:i'],
-            'end_time' => ['nullable', 'date_format:H:i', 'after:start_time'],
+            'end_time' => ['nullable', 'date_format:H:i'],
             'location' => ['required', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:255'],
             'city' => ['nullable', 'string', 'max:255'],
@@ -265,8 +309,8 @@ class EventManagementController extends Controller
             'organizer_phone' => ['nullable', 'string', 'max:40'],
             'capacity' => ['nullable', 'integer', 'min:1', 'max:1000000'],
             'event_type' => ['required', Rule::in($this->types())],
-            'price_amount' => ['nullable', 'integer', 'min:0', 'max:100000000'],
-            'currency' => ['nullable', 'string', 'size:3'],
+            'price_amount' => ['nullable', 'required_if:event_type,paid', 'numeric', 'min:0.01', 'max:100000000'],
+            'currency' => ['nullable', Rule::in(['NGN', 'USD', 'GBP', 'EUR', 'GHS', 'KES', 'ZAR'])],
             'status' => ['required', Rule::in($this->statuses())],
             'registration_deadline' => ['nullable', 'date', 'before_or_equal:event_date'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:min_width=400,min_height=250'],

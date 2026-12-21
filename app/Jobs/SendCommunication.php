@@ -7,6 +7,7 @@ use App\Notifications\EventLifecycleNotification;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Throwable;
 
 /**
@@ -27,7 +28,7 @@ class SendCommunication implements ShouldQueue
 
     public function handle(): void
     {
-        $log = CommunicationLog::query()->with('registration.event')->find($this->communicationLogId);
+        $log = CommunicationLog::query()->with(['registration.event', 'ticket.event', 'ticket.registration'])->find($this->communicationLogId);
 
         if (! $log || $log->status === CommunicationLog::STATUS_SENT) {
             return;
@@ -42,12 +43,20 @@ class SendCommunication implements ShouldQueue
         }
 
         try {
-            $registration->notify(new EventLifecycleNotification(
+            $notification = new EventLifecycleNotification(
                 $registration,
                 $log->type,
                 $log->subject,
                 $log->message,
-            ));
+                $log->ticket,
+            );
+
+            // Ticket emails go to the attendee, not only the buyer.
+            if ($log->recipient_email && $log->recipient_email !== $registration->email) {
+                Notification::route('mail', $log->recipient_email)->notify($notification);
+            } else {
+                $registration->notify($notification);
+            }
         } catch (Throwable $exception) {
             $this->failLog($log, $exception->getMessage());
 

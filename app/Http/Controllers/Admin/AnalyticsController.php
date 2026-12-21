@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ScopesOrganizer;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Services\AnalyticsService;
@@ -10,6 +11,8 @@ use Illuminate\View\View;
 
 class AnalyticsController extends Controller
 {
+    use ScopesOrganizer;
+
     public function __construct(
         private readonly AnalyticsService $analytics,
     ) {}
@@ -25,7 +28,7 @@ class AnalyticsController extends Controller
         return view('admin.dashboard', [
             ...$analytics,
             'ranges' => AnalyticsService::RANGES,
-            'events' => Event::query()
+            'events' => $this->scopeEvents($request, Event::query())
                 ->orderByDesc('event_date')
                 ->limit(6)
                 ->get(['id', 'title', 'event_date', 'status', 'capacity']),
@@ -34,6 +37,7 @@ class AnalyticsController extends Controller
 
     public function event(Request $request, Event $event): View
     {
+        $this->authorizeEvent($request, $event);
         $analytics = $this->analytics->forEvent($event, $request->query());
 
         return view('admin.events.analytics', [

@@ -11,6 +11,16 @@ use Illuminate\View\View;
 
 class HostEventController extends Controller
 {
+    public function index(Request $request): View
+    {
+        return view('host.events.index', [
+            'events' => $request->user()->hostedEvents()
+                ->withSum(['registrations as seats_held' => fn ($q) => $q->whereIn('status', Event::ACTIVE_REGISTRATION_STATUSES)], 'quantity')
+                ->withCount('tickets')
+                ->latest('event_date')->paginate(12),
+        ]);
+    }
+
     public function create(Request $request): View
     {
         return view('host.events.create', [
@@ -35,15 +45,37 @@ class HostEventController extends Controller
         return to_route('dashboard')->with('status', 'Your event has been submitted for review. We will publish it once it is approved.');
     }
 
+    public function edit(Request $request, Event $event): View
+    {
+        abort_unless($event->user_id === $request->user()->id, 403);
+        abort_unless(in_array($event->status, [Event::STATUS_DRAFT, Event::STATUS_PENDING_REVIEW], true), 403);
+
+        return view('host.events.create', [
+            'event' => $event,
+            'categories' => Event::CATEGORIES,
+            'editing' => true,
+        ]);
+    }
+
+    public function update(Request $request, Event $event): RedirectResponse
+    {
+        abort_unless($event->user_id === $request->user()->id, 403);
+        abort_unless(in_array($event->status, [Event::STATUS_DRAFT, Event::STATUS_PENDING_REVIEW], true), 403);
+
+        $event->update($this->validatedData($request));
+
+        return to_route('host.events.index')->with('status', 'Event updated. It stays in review until approved.');
+    }
+
     /** @return array<string, mixed> */
     private function validatedData(Request $request): array
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:5000'],
-            'event_date' => ['required', 'date', 'after:today'],
+            'event_date' => ['required', 'date', 'after_or_equal:today'],
             'start_time' => ['nullable', 'date_format:H:i'],
-            'end_time' => ['nullable', 'date_format:H:i', 'after:start_time'],
+            'end_time' => ['nullable', 'date_format:H:i'],
             'location' => ['required', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:255'],
             'city' => ['required', 'string', 'max:255'],
@@ -55,8 +87,8 @@ class HostEventController extends Controller
             'organizer_phone' => ['nullable', 'string', 'max:40'],
             'capacity' => ['nullable', 'integer', 'min:1', 'max:1000000'],
             'event_type' => ['required', Rule::in(Event::TYPES)],
-            'price_amount' => ['nullable', 'numeric', 'min:0.01', 'max:100000000'],
-            'currency' => ['required', 'string', 'size:3'],
+            'price_amount' => ['nullable', 'required_if:event_type,paid', 'numeric', 'min:0.01', 'max:100000000'],
+            'currency' => ['required', Rule::in(['NGN', 'USD', 'GBP', 'EUR', 'GHS', 'KES', 'ZAR'])],
             'registration_deadline' => ['nullable', 'date', 'before_or_equal:event_date'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:min_width=400,min_height=250'],
         ]);

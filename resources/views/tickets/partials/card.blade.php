@@ -21,7 +21,7 @@
             <dl class="ef-ticket__facts">
                 <div>
                     <dt>Attendee</dt>
-                    <dd>{{ $registration?->attendeeName() }}</dd>
+                    <dd>{{ $ticket->attendeeName() }}@if ($ticket->attendeeEmail())<br><span class="ef-meta">{{ $ticket->attendeeEmail() }}</span>@endif</dd>
                 </div>
                 <div>
                     <dt>Date</dt>

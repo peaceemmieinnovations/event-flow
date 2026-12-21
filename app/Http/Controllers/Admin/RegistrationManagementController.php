@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ScopesOrganizer;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Services\CommunicationService;
+use App\Services\TicketIssuer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,8 +16,11 @@ use Illuminate\View\View;
 
 class RegistrationManagementController extends Controller
 {
+    use ScopesOrganizer;
+
     public function __construct(
         private readonly CommunicationService $communications,
+        private readonly TicketIssuer $tickets,
     ) {}
 
     public function index(Request $request): View
@@ -23,6 +28,7 @@ class RegistrationManagementController extends Controller
         $filters = $this->filters($request);
 
         $registrations = Registration::query()
+            ->when($this->isOrganizerOnly($request), fn (Builder $q) => $q->whereHas('event', fn ($e) => $e->where('user_id', $request->user()->id)))
             ->with(['event:id,title,event_date,location'])
             ->withCount('tickets')
             ->when($filters['search'], function (Builder $query, string $search): void {
@@ -42,18 +48,19 @@ class RegistrationManagementController extends Controller
 
         return view('admin.registrations.index', [
             'registrations' => $registrations,
-            'events' => Event::query()->orderBy('event_date')->get(['id', 'title']),
+            'events' => $this->scopeEvents($request, Event::query())->orderBy('event_date')->get(['id', 'title']),
             'filters' => $filters,
             'statuses' => Registration::STATUSES,
         ]);
     }
 
-    public function show(Registration $registration): View
+    public function show(Request $request, Registration $registration): View
     {
+        $this->authorizeEvent($request, $registration->event);
         return view('admin.registrations.show', [
             'registration' => $registration->load([
                 'event',
-                'ticket',
+                'ticket', 'tickets',
                 'payments' => fn ($query) => $query->latest('id'),
                 'communicationLogs' => fn ($query) => $query->latest('id')->limit(10),
             ]),
@@ -66,6 +73,7 @@ class RegistrationManagementController extends Controller
      */
     public function updateStatus(Request $request, Registration $registration): RedirectResponse
     {
+        $this->authorizeEvent($request, $registration->event);
         $data = $request->validate([
             'status' => ['required', Rule::in(Registration::STATUSES)],
         ]);
@@ -74,11 +82,27 @@ class RegistrationManagementController extends Controller
             return back()->with('status', "This registration is already {$registration->status}.");
         }
 
+        // Confirming a paid order by hand requires a successful payment;
+        // otherwise staff could mint free tickets by flipping a status.
+        if ($data['status'] === Registration::STATUS_CONFIRMED
+            && $registration->event->isPaid()
+            && ! $registration->successfulPayment()->exists()) {
+            return back()->with('error', 'This paid registration has no successful payment, so it cannot be confirmed.');
+        }
+
         $previous = $registration->status;
         $registration->update($data);
 
         if ($data['status'] === Registration::STATUS_CANCELLED) {
-            $registration->ticket?->update(['status' => Event::TICKET_STATUS_CANCELLED]);
+            $registration->tickets()->update(['status' => Event::TICKET_STATUS_CANCELLED]);
+        }
+
+        if ($data['status'] === Registration::STATUS_CONFIRMED) {
+            $this->tickets->issueAll($registration);
+            $registration->tickets()
+                ->where('status', Event::TICKET_STATUS_CANCELLED)
+                ->whereNull('checked_in_at')
+                ->update(['status' => Event::TICKET_STATUS_VALID]);
         }
 
         $this->communications->registrationStatusChanged($registration->fresh(), $previous);

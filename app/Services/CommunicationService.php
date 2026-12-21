@@ -7,6 +7,7 @@ use App\Models\CommunicationLog;
 use App\Models\Event;
 use App\Models\Payment;
 use App\Models\Registration;
+use App\Models\Ticket;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -31,15 +32,18 @@ class CommunicationService
         string $message,
         bool $onceOnly = true,
         bool $force = false,
+        ?Ticket $ticket = null,
+        ?string $recipientEmail = null,
     ): ?CommunicationLog {
         $attributes = [
             'event_id' => $registration?->event_id,
             'registration_id' => $registration?->id,
-            'recipient_email' => $registration === null ? '' : $registration->email,
+            'ticket_id' => $ticket?->id,
+            'recipient_email' => $recipientEmail ?? ($registration === null ? '' : $registration->email),
             'type' => $type,
             // Bulk sends deliberately leave the key null so the unique index
             // does not block the same person receiving several broadcasts.
-            'dedupe_key' => $onceOnly && $registration ? 'r'.$registration->id.':'.$type : null,
+            'dedupe_key' => $onceOnly && $registration ? 'r'.$registration->id.':'.$type.($ticket ? ':t'.$ticket->id : '') : null,
             'subject' => $subject,
             'message' => $message,
             'channel' => 'mail',
@@ -98,14 +102,29 @@ class CommunicationService
 
     public function ticketIssued(Registration $registration, bool $force = false): void
     {
-        $event = $registration->event;
+        // Every attendee gets their OWN ticket email with their own QR link,
+        // whether they bought it themselves or someone bought it for them.
+        $registration->loadMissing('event', 'tickets');
+
+        foreach ($registration->tickets as $ticket) {
+            $this->ticketIssuedTo($ticket, $force);
+        }
+    }
+
+    public function ticketIssuedTo(Ticket $ticket, bool $force = false): void
+    {
+        $ticket->loadMissing('event', 'registration');
+        $event = $ticket->event;
 
         $this->dispatch(
-            $registration,
+            $ticket->registration,
             CommunicationLog::TYPE_TICKET_ISSUED,
             'Your ticket is ready · '.$event->title,
-            'Your Soirra ticket is attached below. Show the QR code at the door.',
+            'Hello '.$ticket->attendeeName().', your own Soirra ticket is ready. '
+                .'Open it to see your QR code, claim it to your account, or transfer it if you cannot attend.',
             force: $force,
+            ticket: $ticket,
+            recipientEmail: $ticket->attendeeEmail(),
         );
     }
 
@@ -115,7 +134,7 @@ class CommunicationService
      */
     public function resend(Registration $registration): void
     {
-        $registration->loadMissing('event', 'ticket');
+        $registration->loadMissing('event', 'ticket', 'tickets');
 
         if ($registration->isPending()) {
             $this->registrationConfirmed($registration, force: true);
@@ -125,7 +144,7 @@ class CommunicationService
 
         $this->registrationConfirmed($registration, force: true);
 
-        if ($registration->ticket) {
+        if ($registration->tickets->isNotEmpty()) {
             $this->ticketIssued($registration, force: true);
         }
     }
@@ -152,6 +171,24 @@ class CommunicationService
             'Registration '.ucfirst($registration->status).' · '.$event->title,
             'Your registration status changed from '.str_replace('_', ' ', $previousStatus).' to '.str_replace('_', ' ', $registration->status).'.',
         );
+    }
+
+    public function hostEventPublished(Event $event): void
+    {
+        $email = $event->host?->email ?: $event->organizer_email;
+        if (! $email) {
+            return;
+        }
+
+        try {
+            \Illuminate\Support\Facades\Mail::raw(
+                'Good news: "'.$event->title.'" has been approved and is now published on Soirra. '
+                .'Share your event page and start selling: '.route('events.show', $event),
+                fn ($mail) => $mail->to($email)->subject('Published · '.$event->title),
+            );
+        } catch (Throwable $exception) {
+            Log::warning('Host publish notice failed.', ['event_id' => $event->id, 'error' => $exception->getMessage()]);
+        }
     }
 
     public function eventUpdated(Event $event, string $message): void

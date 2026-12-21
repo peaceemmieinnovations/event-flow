@@ -33,7 +33,8 @@
                 <label class="ef-auth__remember"><input name="remember" type="checkbox" value="1"> Remember me</label>
                 <x-ui.button type="submit">Log in</x-ui.button>
                 <p class="ef-meta">New to Soirra? <a class="ef-link" href="{{ route('register') }}">Create an account</a>.</p>
-            </form>
+            <p class="ef-meta"><a class="ef-link" href="{{ route('password.request') }}">Forgot your password?</a></p>
+                    </form>
         </div>
     </section>
 @endsection

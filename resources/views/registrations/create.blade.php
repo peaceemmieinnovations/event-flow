@@ -77,6 +77,44 @@
                         @error('phone')<p class="ef-field__error">{{ $message }}</p>@enderror
                     </div>
 
+
+                    <div class="ef-field ef-field--wide">
+                        <label class="ef-label">
+                            <input type="checkbox" name="buyer_attending" value="1" checked>
+                            I am attending too
+                        </label>
+                        <p class="ef-field__hint">Untick if you are only buying for others. Every attendee gets their own ticket and QR code by email.</p>
+                    </div>
+
+                    <div class="ef-field ef-field--wide" id="guest-list">
+                        <p class="ef-label">Buying for others?</p>
+                        <div id="guest-rows"></div>
+                        <button type="button" class="ef-button ef-button--secondary" id="add-guest">+ Add a guest</button>
+                        @error('attendees')<p class="ef-field__error">{{ $message }}</p>@enderror
+                    </div>
+                    <template id="guest-template">
+                        <div class="ef-form__grid guest-row" style="margin-bottom:1rem">
+                            <div class="ef-field"><label class="ef-label">Guest first name</label>
+                                <input class="ef-input" type="text" maxlength="100" data-field="first_name" required></div>
+                            <div class="ef-field"><label class="ef-label">Guest last name</label>
+                                <input class="ef-input" type="text" maxlength="100" data-field="last_name" required></div>
+                            <div class="ef-field"><label class="ef-label">Guest email</label>
+                                <input class="ef-input" type="email" maxlength="255" data-field="email" required>
+                                <p class="ef-field__hint">Their own ticket goes here.</p></div>
+                            <div class="ef-field"><label class="ef-label">Guest phone <span class="ef-field__optional">optional</span></label>
+                                <input class="ef-input" type="tel" maxlength="40" data-field="phone"></div>
+                            <button type="button" class="ef-link remove-guest">Remove guest</button>
+                        </div>
+                    </template>
+                    <script>
+                    (function(){var rows=document.getElementById('guest-rows'),tpl=document.getElementById('guest-template'),i=0;
+                    document.getElementById('add-guest').addEventListener('click',function(){
+                      var node=tpl.content.cloneNode(true),idx=i++;
+                      node.querySelectorAll('[data-field]').forEach(function(el){el.name='attendees['+idx+']['+el.dataset.field+']';});
+                      node.querySelector('.remove-guest').addEventListener('click',function(e){e.target.closest('.guest-row').remove();});
+                      rows.appendChild(node);});})();
+                    </script>
+
                     <div class="ef-field ef-field--wide">
                         <label class="ef-label" for="organization">Organization <span class="ef-field__optional">optional</span></label>
                         <input class="ef-input" id="organization" name="organization" type="text" maxlength="255" autocomplete="organization" value="{{ old('organization') }}">
@@ -98,7 +136,7 @@
                 </div>
 
                 <p class="ef-meta">
-                    By registering you agree to receive transactional emails about this event. One registration per email address.
+                    By registering you agree to receive transactional emails about this event. One ticket per attendee email. Buy for yourself, your guests, or both.
                 </p>
             </form>
         </div>

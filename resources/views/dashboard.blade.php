@@ -138,5 +138,20 @@
                 </section>
             @endif
         </div>
-    </section>
+    
+            @if (! empty($hostedEvents) && $hostedEvents->isNotEmpty())
+                <section aria-labelledby="hosted-heading">
+                    <h2 class="ef-heading-md" id="hosted-heading">Events you host</h2>
+                    <ul class="ef-wallet__list">
+                        @foreach ($hostedEvents as $hosted)
+                            <li class="ef-wallet__item"><div class="ef-wallet__meta">
+                                <p class="ef-eyebrow">{{ str_replace('_', ' ', ucfirst($hosted->status)) }}</p>
+                                <h3 class="ef-heading-md">{{ $hosted->title }}</h3>
+                            </div>
+                            <a class="ef-button ef-button--secondary" href="{{ route('host.events.index') }}">Manage</a></li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+</section>
 @endsection
