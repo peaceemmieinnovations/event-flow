@@ -7,7 +7,7 @@
         <div class="ef-container">
             <header class="ef-page-header" data-reveal>
                 <div>
-                    <p class="ef-eyebrow">Your EventFlow</p>
+                    <p class="ef-eyebrow">Your Soirra</p>
                     <h1 class="ef-heading-xl">Welcome, {{ $user->name }}.</h1>
                     <p class="ef-lead">
                         @if ($statistics['upcoming'] > 0)

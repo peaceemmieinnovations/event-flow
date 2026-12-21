@@ -8,7 +8,7 @@
             <div class="ef-auth__intro" data-reveal>
                 <p class="ef-eyebrow">Welcome back</p>
                 <h1 class="ef-heading-xl">Your next experience starts here.</h1>
-                <p class="ef-lead">Log in to keep EventFlow close at hand.</p>
+                <p class="ef-lead">Log in to keep Soirra close at hand.</p>
             </div>
 
             <form class="ef-auth__form" method="POST" action="{{ route('login') }}" data-reveal>
@@ -32,7 +32,7 @@
                 </div>
                 <label class="ef-auth__remember"><input name="remember" type="checkbox" value="1"> Remember me</label>
                 <x-ui.button type="submit">Log in</x-ui.button>
-                <p class="ef-meta">New to EventFlow? <a class="ef-link" href="{{ route('register') }}">Create an account</a>.</p>
+                <p class="ef-meta">New to Soirra? <a class="ef-link" href="{{ route('register') }}">Create an account</a>.</p>
             </form>
         </div>
     </section>

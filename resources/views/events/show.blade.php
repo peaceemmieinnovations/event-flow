@@ -43,7 +43,7 @@
                                 >
                             @else
                                 <div class="ef-event-detail__media-placeholder" aria-hidden="true">
-                                    <span>EventFlow</span>
+                                    <span>Soirra</span>
                                     <span>Live culture, closer to you.</span>
                                 </div>
                             @endif

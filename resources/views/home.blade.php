@@ -37,7 +37,7 @@
             </div>
 
             <p class="ef-hero__detail" data-hero-detail data-reveal>
-                <span>EventFlow</span>
+                <span>Soirra</span>
                 <span>Live culture, closer to you</span>
             </p>
         </div>
@@ -127,7 +127,7 @@
         <div class="ef-storytelling__viewport" data-storytelling-viewport>
             <div class="ef-container ef-storytelling__layout">
                 <header class="ef-storytelling__intro" data-storytelling-intro data-reveal>
-                    <p class="ef-eyebrow">The EventFlow difference</p>
+                    <p class="ef-eyebrow">The Soirra difference</p>
                     <p class="ef-storytelling__index" aria-hidden="true">01 / 03</p>
                 </header>
 
@@ -257,7 +257,7 @@
                                     >
                                 @else
                                     <div class="ef-discovery__media-placeholder" aria-hidden="true">
-                                        <span>EventFlow</span>
+                                        <span>Soirra</span>
                                         <span>In person, on purpose.</span>
                                     </div>
                                 @endif

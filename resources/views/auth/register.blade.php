@@ -6,9 +6,9 @@
     <section class="ef-auth" data-scroll-section>
         <div class="ef-container ef-auth__grid">
             <div class="ef-auth__intro" data-reveal>
-                <p class="ef-eyebrow">Join EventFlow</p>
+                <p class="ef-eyebrow">Join Soirra</p>
                 <h1 class="ef-heading-xl">Make room for what moves you.</h1>
-                <p class="ef-lead">Create an EventFlow account to begin your personal event journey.</p>
+                <p class="ef-lead">Create an Soirra account to begin your personal event journey.</p>
             </div>
 
             <form class="ef-auth__form" method="POST" action="{{ route('register') }}" data-reveal>

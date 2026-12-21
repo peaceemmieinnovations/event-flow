@@ -44,7 +44,7 @@
             @if (filled($imageUrl))
                 <img class="ef-event-card__image" src="{{ $imageUrl }}" alt="{{ $resolvedImageAlt }}" loading="lazy">
             @else
-                <div class="ef-event-card__image-placeholder" aria-hidden="true">EventFlow</div>
+                <div class="ef-event-card__image-placeholder" aria-hidden="true">Soirra</div>
             @endif
         </div>
 
