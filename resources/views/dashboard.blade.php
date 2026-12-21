@@ -5,7 +5,7 @@
 @section('content')
     <section class="ef-dashboard" data-scroll-section>
         <div class="ef-container">
-            <header class="ef-page-header" data-reveal>
+            <header class="ef-page-header sr-page-hero" data-reveal>
                 <div>
                     <p class="ef-eyebrow">Your Soirra</p>
                     <h1 class="ef-heading-xl">Welcome, {{ $user->name }}.</h1>

@@ -4,7 +4,8 @@
     <section class="ef-register" data-scroll-section>
         <div class="ef-container ef-register__grid">
             <aside class="ef-register__summary">
-                <p class="ef-eyebrow">Register</p>
+                <p class="ef-eyebrow">Checkout · Secure</p>
+                <div class="sr-steps"><span>1 · Your details</span><span>2 · Guests &amp; tables</span><span>3 · Pay &amp; get QR</span></div>
                 <h1 class="ef-heading-xl">{{ $event->title }}</h1>
                 <p class="ef-lead">{{ $event->event_date->format('l, j F Y') }}</p>
 
