@@ -14,24 +14,25 @@ class DashboardController extends Controller
         $user = $request->user();
 
         $registrations = Registration::query()
-            ->where('user_id', $user->id)
-            ->with(['event', 'ticket'])
+            ->where(fn ($q) => $q->where('user_id', $user->id)
+                ->orWhereRaw('LOWER(email) = ?', [strtolower($user->email)]))
+            ->with(['event', 'ticket', 'tickets'])
             ->latest('registered_at')
             ->get();
 
         $upcoming = $registrations
-            ->filter(fn (Registration $registration): bool => (bool) $registration->event?->event_date?->isFuture())
+            ->filter(fn (Registration $registration): bool => $registration->event !== null && ! $registration->event->isPast())
             ->sortBy(fn (Registration $registration) => $registration->event->event_date)
             ->values();
 
         $past = $registrations
-            ->reject(fn (Registration $registration): bool => (bool) $registration->event?->event_date?->isFuture())
+            ->reject(fn (Registration $registration): bool => $registration->event !== null && ! $registration->event->isPast())
             ->sortByDesc(fn (Registration $registration) => $registration->event?->event_date)
             ->values();
 
         $recommended = Event::query()
             ->published()
-            ->where('event_date', '>=', now())
+            ->where('event_date', '>=', now()->startOfDay())
             ->whereNotIn('id', $upcoming->pluck('event_id')->filter())
             ->withCount(['registrations as registration_count' => fn ($query) => $query->whereIn('status', Event::ACTIVE_REGISTRATION_STATUSES)])
             ->orderByDesc('registration_count')
@@ -45,6 +46,7 @@ class DashboardController extends Controller
             'past' => $past,
             'tickets' => $upcoming->pluck('ticket')->filter()->values(),
             'recommended' => $recommended,
+            'hostedEvents' => $user->hostedEvents()->latest('event_date')->take(6)->get(),
             'statistics' => [
                 'total' => $registrations->count(),
                 'confirmed' => $registrations->where('status', Registration::STATUS_CONFIRMED)->count(),

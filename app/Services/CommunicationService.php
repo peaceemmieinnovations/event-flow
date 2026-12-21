@@ -173,6 +173,24 @@ class CommunicationService
         );
     }
 
+    public function hostEventPublished(Event $event): void
+    {
+        $email = $event->host?->email ?: $event->organizer_email;
+        if (! $email) {
+            return;
+        }
+
+        try {
+            \Illuminate\Support\Facades\Mail::raw(
+                'Good news: "'.$event->title.'" has been approved and is now published on Soirra. '
+                .'Share your event page and start selling: '.route('events.show', $event),
+                fn ($mail) => $mail->to($email)->subject('Published · '.$event->title),
+            );
+        } catch (Throwable $exception) {
+            Log::warning('Host publish notice failed.', ['event_id' => $event->id, 'error' => $exception->getMessage()]);
+        }
+    }
+
     public function eventUpdated(Event $event, string $message): void
     {
         foreach ($this->activeRegistrations($event) as $registration) {

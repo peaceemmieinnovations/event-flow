@@ -50,9 +50,13 @@ Route::post('/payments/{payment}/retry', [PaymentController::class, 'retry'])->n
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/register', [AuthController::class, 'create'])->name('register');
-    Route::post('/register', [AuthController::class, 'store']);
+    Route::post('/register', [AuthController::class, 'store'])->middleware('throttle:5,1');
     Route::get('/login', [AuthController::class, 'login'])->name('login');
-    Route::post('/login', [AuthController::class, 'authenticate']);
+    Route::post('/login', [AuthController::class, 'authenticate'])->middleware('throttle:5,1');
+    Route::get('/forgot-password', [AuthController::class, 'forgotPassword'])->name('password.request');
+    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-password/{token}', [AuthController::class, 'resetPassword'])->name('password.reset');
+    Route::post('/reset-password', [AuthController::class, 'updatePassword'])->middleware('throttle:5,1')->name('password.update');
 });
 
 Route::post('/logout', [AuthController::class, 'destroy'])->middleware('auth')->name('logout');
@@ -69,6 +73,9 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/my/tickets/{token}', [AttendeeTicketController::class, 'show'])->name('attendee.tickets.show');
     Route::get('/host/events/create', [HostEventController::class, 'create'])->name('host.events.create');
     Route::post('/host/events', [HostEventController::class, 'store'])->name('host.events.store');
+    Route::get('/host/events', [HostEventController::class, 'index'])->name('host.events.index');
+    Route::get('/host/events/{event}/edit', [HostEventController::class, 'edit'])->name('host.events.edit');
+    Route::put('/host/events/{event}', [HostEventController::class, 'update'])->name('host.events.update');
 
     Route::get('/planner', [PlannerController::class, 'index'])->name('planner.index');
     Route::get('/planner/create', [PlannerController::class, 'create'])->name('planner.create');

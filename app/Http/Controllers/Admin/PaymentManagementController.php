@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ScopesOrganizer;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Payment;
@@ -14,6 +15,8 @@ use Illuminate\View\View;
 
 class PaymentManagementController extends Controller
 {
+    use ScopesOrganizer;
+
     public function __construct(
         private readonly PaymentProcessor $processor,
         private readonly PaystackGateway $gateway,
@@ -24,6 +27,7 @@ class PaymentManagementController extends Controller
         $filters = $this->filters($request);
 
         $payments = Payment::query()
+            ->when($this->isOrganizerOnly($request), fn (Builder $q) => $q->whereHas('event', fn ($e) => $e->where('user_id', $request->user()->id)))
             ->with(['event:id,title,event_date', 'registration:id,event_id,first_name,last_name,email,reference'])
             ->when($filters['search'], function (Builder $query, string $search): void {
                 $query->where(function (Builder $inner) use ($search): void {
@@ -41,15 +45,16 @@ class PaymentManagementController extends Controller
 
         return view('admin.payments.index', [
             'payments' => $payments,
-            'events' => Event::query()->orderBy('event_date')->get(['id', 'title']),
+            'events' => $this->scopeEvents($request, Event::query())->orderBy('event_date')->get(['id', 'title']),
             'filters' => $filters,
             'statuses' => Payment::STATUSES,
-            'summary' => $this->summary(),
+            'summary' => $this->summary($request),
         ]);
     }
 
-    public function show(Payment $payment): View
+    public function show(Request $request, Payment $payment): View
     {
+        $this->authorizeEvent($request, $payment->event);
         return view('admin.payments.show', [
             'payment' => $payment->load(['event', 'registration.ticket', 'registration.communicationLogs']),
         ]);
@@ -59,8 +64,9 @@ class PaymentManagementController extends Controller
      * Let staff re-query the gateway for a payment that never resolved. The
      * settlement path is idempotent, so a repeat is always safe.
      */
-    public function reverify(Payment $payment): RedirectResponse
+    public function reverify(Request $request, Payment $payment): RedirectResponse
     {
+        $this->authorizeEvent($request, $payment->event);
         if ($payment->isSuccessful()) {
             return back()->with('status', 'This payment is already confirmed.');
         }
@@ -90,11 +96,12 @@ class PaymentManagementController extends Controller
     /**
      * @return array<string, int|float>
      */
-    private function summary(): array
+    private function summary(Request $request): array
     {
-        $successful = Payment::query()->where('status', Payment::STATUS_SUCCESSFUL);
-        $pending = Payment::query()->where('status', Payment::STATUS_PENDING);
-        $problem = Payment::query()->whereIn('status', [Payment::STATUS_FAILED, Payment::STATUS_ABANDONED]);
+        $scoped = fn () => Payment::query()->when($this->isOrganizerOnly($request), fn (Builder $q) => $q->whereHas('event', fn ($e) => $e->where('user_id', $request->user()->id)));
+        $successful = $scoped()->where('status', Payment::STATUS_SUCCESSFUL);
+        $pending = $scoped()->where('status', Payment::STATUS_PENDING);
+        $problem = $scoped()->whereIn('status', [Payment::STATUS_FAILED, Payment::STATUS_ABANDONED]);
 
         return [
             'successful_count' => (clone $successful)->count(),

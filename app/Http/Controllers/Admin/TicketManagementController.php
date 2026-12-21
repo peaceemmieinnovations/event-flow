@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ScopesOrganizer;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Ticket;
@@ -14,6 +15,8 @@ use Illuminate\View\View;
 
 class TicketManagementController extends Controller
 {
+    use ScopesOrganizer;
+
     public function __construct(
         private readonly CheckInService $checkIn,
     ) {}
@@ -23,6 +26,7 @@ class TicketManagementController extends Controller
         $filters = $this->filters($request);
 
         $tickets = Ticket::query()
+            ->when($this->isOrganizerOnly($request), fn (Builder $q) => $q->whereHas('event', fn ($e) => $e->where('user_id', $request->user()->id)))
             ->with(['event:id,title,event_date,capacity', 'registration:id,event_id,first_name,last_name,email,status', 'checkedInBy:id,name'])
             ->when($filters['search'], function (Builder $query, string $search): void {
                 $query->where(function (Builder $inner) use ($search): void {
@@ -39,7 +43,7 @@ class TicketManagementController extends Controller
 
         return view('admin.tickets.index', [
             'tickets' => $tickets,
-            'events' => Event::query()->orderBy('event_date')->get(['id', 'title', 'event_date', 'capacity']),
+            'events' => $this->scopeEvents($request, Event::query())->orderBy('event_date')->get(['id', 'title', 'event_date', 'capacity']),
             'filters' => $filters,
             'statuses' => $this->statuses(),
         ]);
@@ -48,9 +52,9 @@ class TicketManagementController extends Controller
     /**
      * Landing screen that lets staff pick the event they are working the door for.
      */
-    public function checkinIndex(): View
+    public function checkinIndex(Request $request): View
     {
-        $events = Event::query()
+        $events = $this->scopeEvents($request, Event::query())
             ->withCount([
                 'tickets as issued_count',
                 'tickets as checked_in_count' => fn ($query) => $query->where('status', Event::TICKET_STATUS_CHECKED_IN),
@@ -63,9 +67,10 @@ class TicketManagementController extends Controller
         ]);
     }
 
-    public function checkin(Event $event): View
+    public function checkin(Request $request, Event $event): View
     {
-        abort_unless($event->isPublished() || $event->isPast(), 404);
+        $this->authorizeEvent($request, $event);
+        abort_unless($event->isPublished(), 404);
 
         $event->loadCount([
             'tickets as issued_count',
@@ -89,6 +94,8 @@ class TicketManagementController extends Controller
      */
     public function process(Request $request, Event $event): JsonResponse|RedirectResponse
     {
+        $this->authorizeEvent($request, $event);
+        abort_unless($event->isPublished(), 404);
         $request->validate(['code' => ['required', 'string', 'max:255']]);
 
         $result = $this->checkIn->checkIn($event, (string) $request->string('code'));
@@ -105,6 +112,8 @@ class TicketManagementController extends Controller
      */
     public function verify(Request $request, Event $event): JsonResponse
     {
+        $this->authorizeEvent($request, $event);
+        abort_unless($event->isPublished(), 404);
         $code = (string) $request->string('code');
 
         return response()->json($this->checkIn->verify($event, $code));
