@@ -22,6 +22,14 @@ class Ticket extends Model
         'ticket_number',
         'token',
         'ticket_type',
+        'attendee_first_name',
+        'attendee_last_name',
+        'attendee_email',
+        'attendee_phone',
+        'user_id',
+        'claimed_at',
+        'transferred_at',
+        'transfer_count',
         'status',
         'checked_in_at',
         'checked_in_by',
@@ -34,6 +42,9 @@ class Ticket extends Model
     {
         return [
             'checked_in_at' => 'datetime',
+            'claimed_at' => 'datetime',
+            'transferred_at' => 'datetime',
+            'transfer_count' => 'integer',
         ];
     }
 
@@ -59,9 +70,32 @@ class Ticket extends Model
     }
 
     /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
     public function checkedInBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'checked_in_by');
+    }
+
+    public function attendeeName(): string
+    {
+        $name = trim(($this->attendee_first_name ?? '').' '.($this->attendee_last_name ?? ''));
+
+        return $name !== '' ? $name : ($this->registration?->attendeeName() ?? 'Attendee');
+    }
+
+    public function attendeeEmail(): ?string
+    {
+        return $this->attendee_email ?: $this->registration?->email;
+    }
+
+    public function isClaimed(): bool
+    {
+        return $this->user_id !== null;
     }
 
     public function isValid(): bool

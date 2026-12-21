@@ -186,9 +186,40 @@ class Event extends Model
         return ! $this->isPaid();
     }
 
+    public function startsAt(): \Illuminate\Support\Carbon
+    {
+        $start = $this->event_date->copy()->startOfDay();
+
+        if ($this->start_time) {
+            [$h, $m] = array_pad(explode(':', (string) $this->start_time), 2, '0');
+            $start->setTime((int) $h, (int) $m);
+        }
+
+        return $start;
+    }
+
+    public function endsAt(): \Illuminate\Support\Carbon
+    {
+        if (! $this->end_time) {
+            // No end time: the event runs to the end of its day, so same-day
+            // registration and check-in stay open.
+            return $this->event_date->copy()->endOfDay();
+        }
+
+        [$h, $m] = array_pad(explode(':', (string) $this->end_time), 2, '0');
+        $end = $this->event_date->copy()->startOfDay()->setTime((int) $h, (int) $m);
+
+        // Overnight events end the next morning.
+        if ($end->lessThanOrEqualTo($this->startsAt())) {
+            $end->addDay();
+        }
+
+        return $end;
+    }
+
     public function isPast(): bool
     {
-        return $this->event_date->isPast();
+        return $this->endsAt()->isPast();
     }
 
     public function registrationDeadlinePassed(): bool
@@ -207,7 +238,8 @@ class Event extends Model
 
     public function registeredCount(): int
     {
-        return (int) ($this->registration_count ?? $this->registrations()->whereIn('status', self::ACTIVE_REGISTRATION_STATUSES)->count());
+        // Seats held = sum of order quantities, not number of orders.
+        return (int) ($this->registration_count ?? $this->registrations()->whereIn('status', self::ACTIVE_REGISTRATION_STATUSES)->sum('quantity'));
     }
 
     public function checkedInCount(): int
