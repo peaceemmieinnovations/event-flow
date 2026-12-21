@@ -2,10 +2,11 @@
 @section('title', 'AI event planner')
 @section('content')
 <section class="ef-container" data-scroll-section>
-    <header class="ef-page-header sr-page-hero" data-reveal>
+    <header class="ef-page-header sr-ai-hero" data-reveal>
+        <div class="sr-ai-orbit" aria-hidden="true"></div>
         <div>
-            <p class="ef-eyebrow">Soirra AI planner</p>
-            <h1 class="ef-heading-xl">Plan it. Price it. Sell it.</h1>
+            <p class="sr-ai-badge"><b>✦</b> Soirra AI Planner · the special one</p>
+            <h1 class="ef-heading-xl">Plan it. Price it. <em>Sell it.</em></h1>
             <p class="ef-lead">Budget, vendors, timeline, ticket pricing and marketing in one plan — then turn it into a live event.</p>
         </div>
         <x-ui.button :href="route('planner.create')">New plan</x-ui.button>

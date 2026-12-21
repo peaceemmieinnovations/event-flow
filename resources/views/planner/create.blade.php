@@ -2,13 +2,30 @@
 @section('title', 'New AI event plan')
 @section('content')
 <section class="ef-container ef-container--narrow" data-scroll-section>
-    <div class="sr-page-hero" data-reveal>
-    <p class="ef-eyebrow">✦ AI event planner</p>
-    <h1 class="ef-heading-xl">Tell Soirra about your event</h1>
-    <p class="ef-lead">Describe the idea once. Soirra builds the complete event: venue brief, budget, vendors, timeline, tickets, flyer, social and email copy, run sheet, check-in and analytics — then one click creates it.</p>
-    <div class="sr-steps"><span>1 · Your idea</span><span>2 · AI builds it</span><span>3 · Publish &amp; sell</span></div>
+    <div class="sr-ai-hero" data-reveal>
+    <div class="sr-ai-orbit" aria-hidden="true"></div>
+    <p class="sr-ai-badge"><b>✦</b> Soirra AI Planner · the special one</p>
+    <h1 class="ef-heading-xl">One idea in. <em>A complete event out.</em></h1>
+    <p class="ef-lead">Describe the idea once. Soirra builds the complete event: venue brief, budget, vendors, timeline, tickets, flyer, social and email copy, run sheet, check-in and analytics — then one click creates it and starts selling.</p>
+    <div class="sr-steps"><span>1 · Describe it</span><span>2 · AI builds everything</span><span>3 · Publish &amp; sell tickets</span></div>
+    <div class="sr-ai-photos" aria-hidden="true">
+        <img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="" loading="lazy">
+        <img src="https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="" loading="lazy">
+        <img src="https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="" loading="lazy">
     </div>
-    <form class="ef-form" method="POST" action="{{ route('planner.store') }}">
+    </div>
+    <ul class="sr-ai-builds" aria-label="What the AI builds for you" data-reveal>
+        <li><span>⬢</span>Venue brief</li>
+        <li><span>₦</span>Budget &amp; break-even</li>
+        <li><span>✦</span>Vendors &amp; timeline</li>
+        <li><span>▣</span>Ticket tiers</li>
+        <li><span>◎</span>Flyer &amp; social kit</li>
+        <li><span>✉</span>Email kit</li>
+        <li><span>☑</span>Run sheet</li>
+        <li><span>⌖</span>Check-in plan</li>
+    </ul>
+    <p class="sr-ai-example"><b>Example:</b> “Young Creators Night, 300 guests, ₦2,500,000 budget, Lagos” — that is enough. AI fills the rest, you approve before anything publishes.</p>
+    <form class="ef-form sr-ai-form" method="POST" action="{{ route('planner.store') }}">
         @csrf
         <x-flash />
         <div class="ef-form__grid">
