@@ -3702,6 +3702,45 @@
     .ef-register__facts dd { margin: 0; font-weight: 600; }
     .ef-register__note { padding: 0.875rem 1rem; border-inline-start: 3px solid var(--ef-accent); background: var(--ef-surface-subtle); font-size: 0.875rem; }
 
+    /* ---- Checkout sections: tiers, questions, extras, seats ---- */
+
+    .ef-checkout-section { display: grid; gap: 1rem; margin: 0; padding: 1.25rem; border: 1px solid var(--ef-border); background: var(--ef-surface); min-width: 0; }
+    .ef-checkout-section legend { padding-inline: 0.5rem; font-weight: 700; font-size: 1.05rem; }
+    .ef-choice-grid { display: grid; gap: 0.875rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+    .ef-choice-card { display: flex; gap: 0.75rem; align-items: start; padding: 1rem; border: 1px solid var(--ef-border); background: var(--ef-surface-subtle); cursor: pointer; }
+    .ef-choice-card:has(input:checked) { border-color: var(--ef-accent); outline: 2px solid var(--ef-accent); outline-offset: -2px; }
+    .ef-choice-card.is-disabled { opacity: 0.55; cursor: not-allowed; }
+    .ef-choice-card__body { display: grid; gap: 0.375rem; flex: 1; min-width: 0; }
+    .ef-choice-card__title { font-weight: 700; }
+    .ef-choice-card__price { font-weight: 700; color: var(--ef-accent); font-variant-numeric: tabular-nums; }
+    .ef-upsell-qty { max-width: 7rem; }
+
+    .ef-checkout-summary { display: grid; gap: 0.625rem; padding-top: 1rem; border-top: 1px solid var(--ef-border); }
+    .ef-checkout-summary h2 { margin: 0; font-size: 1rem; }
+    .ef-checkout-summary dl { display: grid; gap: 0.5rem; margin: 0; }
+    .ef-checkout-summary dl div { display: flex; justify-content: space-between; gap: 1rem; }
+    .ef-checkout-summary dt { color: var(--ef-muted); }
+    .ef-checkout-summary dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+    .ef-checkout-summary__total { padding-top: 0.5rem; border-top: 1px dashed var(--ef-border); font-size: 1.125rem; }
+
+    .ef-seat-legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; margin: 0; font-size: 0.875rem; }
+    .ef-seat-dot { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 999px; }
+    .ef-seat-dot.is-available { background: #16a34a; }
+    .ef-seat-dot.is-reserved { background: #f59e0b; }
+    .ef-seat-dot.is-sold { background: #9ca3af; }
+    .ef-seat-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); }
+    .ef-seat-table { padding: 1rem; border: 2px solid var(--ef-border); border-radius: 50% / 10%; text-align: center; }
+    .ef-seat-table h3 { margin: 0 0 0.5rem; }
+    .ef-seat-table__seats { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; }
+    .ef-seat { cursor: pointer; }
+    .ef-seat input { position: absolute; opacity: 0; pointer-events: none; }
+    .ef-seat span { display: inline-block; padding: 0.55rem 0.7rem; border-radius: 999px; color: #fff; background: #16a34a; font-size: 0.8125rem; font-weight: 600; }
+    .ef-seat.is-reserved span { background: #f59e0b; }
+    .ef-seat.is-sold span { background: #9ca3af; }
+    .ef-seat:has(input:checked) span { outline: 3px solid var(--ef-foreground); outline-offset: 2px; }
+    .ef-seat:has(input:disabled) { cursor: not-allowed; opacity: 0.75; }
+    .ef-seat:has(input:focus-visible) span { outline: 3px solid var(--ef-accent); outline-offset: 2px; }
+
     /* ---- Attendee wallet and dashboard ---- */
 
     .ef-wallet { padding-block: clamp(6rem, 12vw, 9rem) var(--ef-section-space); }

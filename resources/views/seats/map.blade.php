@@ -21,5 +21,5 @@ document.getElementById('hold').onclick=async()=>{if(!picked.size)return alert('
  const r=await fetch('{{ route('events.seats.hold',$event) }}',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-TOKEN':'{{ csrf_token() }}'},body:JSON.stringify({seat_ids:[...picked.keys()]})});
  const d=await r.json(); if(!r.ok)return alert(d.error||'Seats unavailable.');
  sessionStorage.setItem('soirra-seats-{{ $event->id }}',JSON.stringify({seat_ids:[...picked.keys()],hold_token:d.hold_token}));
- const go=document.getElementById('go');go.style.display='inline';go.textContent='Seats held ✓ Continue to checkout →';};
+ const go=document.getElementById('go');go.href='{{ route('registrations.create',$event) }}?'+[...picked.keys()].map(id=>'seat_ids[]='+id).join('&');go.style.display='inline';go.textContent='Seats held ✓ Continue to checkout →';};
 </script></section>@endsection
