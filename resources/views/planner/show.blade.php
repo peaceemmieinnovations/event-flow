@@ -17,13 +17,25 @@
                 <x-ui.button :href="route('events.show', $plan->event)">View event</x-ui.button>
             @else
                 <form method="POST" action="{{ route('planner.convert', $plan) }}">@csrf
-                    <x-ui.button type="submit">Turn into event &amp; sell tickets</x-ui.button></form>
+                    <x-ui.button type="submit">Create complete event in one click</x-ui.button></form>
             @endif
             <form method="POST" action="{{ route('planner.regenerate', $plan) }}">@csrf
                 <button class="ef-button ef-button--ghost" type="submit">Refresh plan</button></form>
         </div>
     </header>
     <x-flash />
+
+
+    <section class="ef-confirmation__panel">
+        <h2 class="ef-heading-md">Complete event · {{ $plan->readinessScore() }}% ready</h2>
+        <p class="ef-body"><strong>Idea:</strong> {{ $p['concept']['idea'] ?? '' }}</p>
+        <p class="ef-body">{{ $p['concept']['promise'] ?? '' }}</p>
+        <p class="ef-meta">{{ ucfirst(str_replace('_', ' ', $p['concept']['format'] ?? 'in_person')) }} · {{ $p['venue_brief']['venue'] ?? '' }} · capacity to book {{ $p['venue_brief']['capacity_needed'] ?? $plan->guest_count }}</p>
+        <h3 class="ef-heading-sm">Launch checklist</h3>
+        <ul class="ef-steps">@foreach ($p['launch_checklist'] ?? [] as $item)<li>{{ $item }}</li>@endforeach</ul>
+        <h3 class="ef-heading-sm">Venue must-haves</h3>
+        <ul class="ef-steps">@foreach ($p['venue_brief']['must_have'] ?? [] as $item)<li>{{ $item }}</li>@endforeach</ul>
+    </section>
 
     <section class="ef-confirmation__panel">
         <h2 class="ef-heading-md">Ticket pricing</h2>
@@ -118,6 +130,46 @@
                 <li><strong>{{ $step['when'] }}</strong> — {{ $step['action'] }}</li>
             @endforeach
         </ul>
+    </section>
+
+
+    <section class="ef-confirmation__panel">
+        <h2 class="ef-heading-md">Flyer</h2>
+        <p class="ef-body"><strong>{{ $p['flyer']['headline'] ?? $plan->title }}</strong></p>
+        <p class="ef-body">{{ $p['flyer']['subheadline'] ?? '' }}</p>
+        <p class="ef-body">{{ $p['flyer']['details'] ?? '' }}<br>{{ $p['flyer']['call_to_action'] ?? '' }}</p>
+        <p class="ef-meta">{{ $p['flyer']['design_brief'] ?? '' }} Sizes: {{ implode(' · ', $p['flyer']['sizes'] ?? []) }}</p>
+    </section>
+
+    <section class="ef-confirmation__panel">
+        <h2 class="ef-heading-md">Social kit</h2>
+        <ul class="ef-steps">@foreach ($p['social_kit'] ?? [] as $post)<li><strong>{{ $post['channel'] }}</strong> — {{ $post['copy'] }}</li>@endforeach</ul>
+    </section>
+
+    <section class="ef-confirmation__panel">
+        <h2 class="ef-heading-md">Email kit</h2>
+        <ul class="ef-steps">@foreach ($p['email_kit'] ?? [] as $mail)<li><strong>{{ $mail['when'] }}:</strong> {{ $mail['subject'] }}<br><span class="ef-meta">{{ $mail['body'] }}</span></li>@endforeach</ul>
+    </section>
+
+    <section class="ef-confirmation__panel">
+        <h2 class="ef-heading-md">Run sheet</h2>
+        <ul class="ef-steps">@foreach ($p['run_sheet'] ?? [] as $row)<li><strong>{{ $row['time'] }}</strong> — {{ $row['item'] }}</li>@endforeach</ul>
+    </section>
+
+    <section class="ef-confirmation__panel">
+        <h2 class="ef-heading-md">Check-in plan</h2>
+        <p class="ef-body">{{ $p['checkin_plan']['lanes'] ?? 1 }} lane(s) · {{ $p['checkin_plan']['staff'] ?? 2 }} door staff</p>
+        <ul class="ef-steps">@foreach ($p['checkin_plan']['steps'] ?? [] as $step)<li>{{ $step }}</li>@endforeach</ul>
+        @if ($plan->event)
+            <p><a class="ef-link" href="{{ route('admin.tickets.checkin', $plan->event) }}">Open check-in</a> · <a class="ef-link" href="{{ route('admin.events.analytics', $plan->event) }}">Open analytics</a></p>
+        @endif
+    </section>
+
+    <section class="ef-confirmation__panel">
+        <h2 class="ef-heading-md">Analytics plan</h2>
+        <ul class="ef-steps">@foreach ($p['analytics_plan']['watch'] ?? [] as $item)<li>{{ $item }}</li>@endforeach</ul>
+        <p class="ef-meta">{{ implode(' · ', $p['analytics_plan']['targets'] ?? []) }}</p>
+        <p class="ef-body">{{ $p['analytics_plan']['post_event_report'] ?? '' }}</p>
     </section>
 
     <section class="ef-confirmation__panel">
