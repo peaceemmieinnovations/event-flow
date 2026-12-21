@@ -58,6 +58,32 @@ class RegistrationFlowTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    public function test_phone_is_optional_at_checkout(): void
+    {
+        Notification::fake();
+        Queue::fake();
+
+        $event = Event::factory()->free()->published()->create();
+
+        $this->get(route('registrations.create', $event))
+            ->assertOk()
+            ->assertSee('Phone <span class="ef-field__optional">optional</span>', false)
+            ->assertDontSee('name="phone" type="tel" required', false);
+
+        $payload = $this->payload();
+        unset($payload['phone']);
+
+        $this->from(route('registrations.create', $event))
+            ->post(route('registrations.store', $event), $payload)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $registration = Registration::sole();
+        $this->assertNull($registration->phone);
+        $this->assertSame(Registration::STATUS_CONFIRMED, $registration->status);
+        $this->assertNull(Ticket::sole()->attendee_phone);
+    }
+
     public function test_a_duplicate_email_cannot_register_twice_for_the_same_event(): void
     {
         Notification::fake();
