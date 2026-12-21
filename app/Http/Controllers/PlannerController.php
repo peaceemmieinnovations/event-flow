@@ -44,6 +44,14 @@ class PlannerController extends Controller
             'city' => ['nullable', 'string', 'max:255'],
             'event_date' => ['nullable', 'date', 'after_or_equal:today'],
             'goal' => ['nullable', 'string', 'max:500'],
+            'idea' => ['nullable', 'string', 'max:1000'],
+            'format' => ['nullable', Rule::in(['in_person', 'online', 'hybrid'])],
+            'venue_name' => ['nullable', 'string', 'max:255'],
+            'venue_address' => ['nullable', 'string', 'max:255'],
+            'start_time' => ['nullable', 'date_format:H:i'],
+            'end_time' => ['nullable', 'date_format:H:i'],
+            'ticket_mode' => ['nullable', Rule::in(['free', 'paid'])],
+            'launch' => ['nullable', 'boolean'],
         ]);
 
         $plan = EventPlan::create([
@@ -57,12 +65,23 @@ class PlannerController extends Controller
             'city' => $data['city'] ?? null,
             'event_date' => $data['event_date'] ?? null,
             'goal' => $data['goal'] ?? null,
+            'idea' => $data['idea'] ?? null,
+            'format' => $data['format'] ?? 'in_person',
+            'venue_name' => $data['venue_name'] ?? null,
+            'venue_address' => $data['venue_address'] ?? null,
+            'start_time' => $data['start_time'] ?? null,
+            'end_time' => $data['end_time'] ?? null,
+            'ticket_mode' => $data['ticket_mode'] ?? 'paid',
         ]);
 
         $this->planner->generate($plan);
 
+        if ($request->boolean('launch')) {
+            return $this->convertToEvent($request, $plan->fresh());
+        }
+
         return to_route('planner.show', $plan)
-            ->with('status', 'Your plan is ready: budget, vendors, timeline, ticket pricing and marketing.');
+            ->with('status', 'Your complete event is ready: concept, venue, budget, vendors, timeline, tickets, flyer, social, email, run sheet, check-in and analytics.');
     }
 
     public function show(Request $request, EventPlan $plan): View
@@ -149,8 +168,9 @@ class PlannerController extends Controller
     }
 
     /**
-     * Turn the plan into a real Soirra event (pending review, like host
-     * submissions) with the planner's ticket pricing prefilled.
+     * One click: turn the complete plan into a real Soirra event.
+     * Trusted organizers/admins publish immediately; other hosts go to
+     * review like normal submissions. Ticket pricing is prefilled.
      */
     public function convertToEvent(Request $request, EventPlan $plan): RedirectResponse
     {
@@ -160,7 +180,7 @@ class PlannerController extends Controller
             return back()->with('status', 'This plan already has an event.');
         }
 
-        $breakEven = (int) ($plan->plan['ticket_strategy']['break_even_price'] ?? 0);
+        $breakEven = ($plan->ticket_mode ?? 'paid') === 'free' ? 0 : (int) ($plan->plan['ticket_strategy']['break_even_price'] ?? 0);
         $slug = Str::slug($plan->title) ?: 'event';
         $base = $slug;
         $suffix = 2;
@@ -171,25 +191,29 @@ class PlannerController extends Controller
         $event = Event::create([
             'title' => $plan->title,
             'slug' => $slug,
-            'description' => $plan->plan['summary'] ?? $plan->title,
-            'location' => $plan->city ?: 'To be confirmed',
+            'description' => trim(($plan->plan['concept']['idea'] ?? '')."\n\n".($plan->plan['summary'] ?? $plan->title)."\n\n".($plan->plan['flyer']['call_to_action'] ?? '')),
+            'location' => $plan->venue_name ?: ($plan->format === 'online' ? 'Online' : ($plan->city ?: 'To be confirmed')),
+            'address' => $plan->venue_address,
+            'start_time' => $plan->start_time,
+            'end_time' => $plan->end_time,
             'city' => $plan->city,
             'event_date' => $plan->event_date ?? now()->addDays(30),
-            'category' => 'community',
+            'category' => match ($plan->event_type) { 'concert' => 'music', 'conference', 'corporate' => 'business', 'church', 'community', 'wedding', 'birthday' => 'community', default => 'community' },
             'organizer_name' => $request->user()->name,
             'organizer_email' => $request->user()->email,
             'capacity' => $plan->guest_count,
             'event_type' => $breakEven > 0 ? Event::TYPE_PAID : Event::TYPE_FREE,
             'price_amount' => $breakEven,
             'currency' => $plan->currency,
-            'status' => Event::STATUS_PENDING_REVIEW,
+            'status' => $request->user()->hasAnyRole(['admin', 'organizer']) ? Event::STATUS_PUBLISHED : Event::STATUS_PENDING_REVIEW,
+            'published_at' => $request->user()->hasAnyRole(['admin', 'organizer']) ? now() : null,
             'user_id' => $request->user()->id,
         ]);
 
         $plan->update(['event_id' => $event->id]);
 
         return to_route('planner.show', $plan)
-            ->with('status', 'Event created from your plan and submitted for review.');
+            ->with('status', $event->isPublished() ? 'Your complete event is published — tickets, flyer copy, run sheet and check-in are ready.' : 'Event created from your complete plan and submitted for review.');
     }
 
     private function authorizePlan(Request $request, EventPlan $plan): void
