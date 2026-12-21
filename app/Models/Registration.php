@@ -51,7 +51,7 @@ class Registration extends Model
         'organization',
         'notes',
         'status',
-        'registered_at','ticket_tier_id','promo_code_id','discount_amount','total_amount','approval_status','answers','affiliate_code',
+        'registered_at','ticket_tier_id','promo_code_id','discount_amount','total_amount','approval_status','answers','affiliate_code','seat_ids',
     ];
 
     /**
@@ -63,7 +63,7 @@ class Registration extends Model
             'registered_at' => 'datetime',
             'quantity' => 'integer',
             'buyer_attending' => 'boolean',
-            'attendees' => 'array','answers'=>'array','discount_amount'=>'integer','total_amount'=>'integer',
+            'attendees' => 'array','answers'=>'array','seat_ids'=>'array','discount_amount'=>'integer','total_amount'=>'integer',
         ];
     }
 

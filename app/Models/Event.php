@@ -154,6 +154,7 @@ class Event extends Model
         return $this->hasMany(CommunicationLog::class);
     }
 
+    public function tables(): HasMany { return $this->hasMany(EventTable::class); }
     public function ticketTiers(): HasMany { return $this->hasMany(TicketTier::class)->orderBy('sort'); }
     public function promoCodes(): HasMany { return $this->hasMany(PromoCode::class); }
     public function customQuestions(): HasMany { return $this->hasMany(CustomQuestion::class)->orderBy('sort'); }
