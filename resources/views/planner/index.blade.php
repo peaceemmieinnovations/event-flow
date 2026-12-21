@@ -2,7 +2,7 @@
 @section('title', 'AI event planner')
 @section('content')
 <section class="ef-container" data-scroll-section>
-    <header class="ef-page-header">
+    <header class="ef-page-header sr-page-hero" data-reveal>
         <div>
             <p class="ef-eyebrow">Soirra AI planner</p>
             <h1 class="ef-heading-xl">Plan it. Price it. Sell it.</h1>
