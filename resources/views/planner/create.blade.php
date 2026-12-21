@@ -8,10 +8,10 @@
     <h1 class="ef-heading-xl">One idea in. <em>A complete event out.</em></h1>
     <p class="ef-lead">Describe the idea once. Soirra builds the complete event: venue brief, budget, vendors, timeline, tickets, flyer, social and email copy, run sheet, check-in and analytics — then one click creates it and starts selling.</p>
     <div class="sr-steps"><span>1 · Describe it</span><span>2 · AI builds everything</span><span>3 · Publish &amp; sell tickets</span></div>
+    {{-- Live home pictures only (hero + storytelling), no preview pictures --}}
     <div class="sr-ai-photos" aria-hidden="true">
+        <img src="https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="" loading="lazy">
         <img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="" loading="lazy">
-        <img src="https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="" loading="lazy">
-        <img src="https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="" loading="lazy">
     </div>
     </div>
     <ul class="sr-ai-builds" aria-label="What the AI builds for you" data-reveal>
