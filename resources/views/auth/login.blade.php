@@ -11,7 +11,8 @@
                 <p class="ef-lead">Log in to keep Soirra close at hand.</p>
             </div>
 
-            <form class="ef-auth__form" method="POST" action="{{ route('login') }}" data-reveal>
+            @include('auth.partials.google-button')
+                    <form class="ef-auth__form" method="POST" action="{{ route('login') }}" data-reveal>
                 @csrf
                 <div class="ef-auth__form-header">
                     <p class="ef-eyebrow">Account access</p>

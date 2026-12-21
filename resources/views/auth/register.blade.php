@@ -11,7 +11,8 @@
                 <p class="ef-lead">Create an Soirra account to begin your personal event journey.</p>
             </div>
 
-            <form class="ef-auth__form" method="POST" action="{{ route('register') }}" data-reveal>
+            @include('auth.partials.google-button')
+                    <form class="ef-auth__form" method="POST" action="{{ route('register') }}" data-reveal>
                 @csrf
                 <div class="ef-auth__form-header">
                     <p class="ef-eyebrow">Create account</p>

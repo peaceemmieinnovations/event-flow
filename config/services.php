@@ -34,6 +34,12 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect_uri' => env('GOOGLE_REDIRECT_URI'),
+    ],
+
     // AI event planner providers (server-side only, all optional).
     'gemini' => ['key' => env('GEMINI_API_KEY')],
     'groq' => ['key' => env('GROQ_API_KEY')],

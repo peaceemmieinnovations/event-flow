@@ -176,7 +176,7 @@
             </div>
 
             <div class="ef-site-footer__base">
-                <p class="ef-meta">&copy; {{ now()->year }} Soirra. All rights reserved.</p>
+                <p class="ef-meta">&copy; {{ now()->year }} Soirra. All rights reserved. &middot; <a href="{{ route('privacy') }}">Privacy</a> &middot; <a href="{{ route('terms') }}">Terms</a></p>
                 <p class="ef-meta">Payments are processed securely and verified server-side before a ticket is issued.</p>
             </div>
         </div>
