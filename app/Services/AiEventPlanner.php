@@ -69,7 +69,7 @@ class AiEventPlanner
         // Ticket strategy: break-even at 70% sell-through, tiers around it.
         $breakEven = $guests > 0 ? (int) ceil($budget / max(1, (int) round($guests * 0.7))) : 0;
 
-        return [
+        return array_merge($this->completePackage($plan, $guests, $budget, $breakEven), [
             'summary' => "A {$plan->event_type} for about {$guests} guests"
                 .($plan->city ? " in {$plan->city}" : '')
                 .($plan->audience ? ", aimed at {$plan->audience}" : '')
@@ -107,6 +107,93 @@ class AiEventPlanner
                 'headline' => $plan->title.' — tickets are live',
                 'caption' => 'Join us'.($plan->city ? " in {$plan->city}" : '').' for '.$plan->title
                     .'. Grab your ticket, bring your people — group tickets available, each guest gets their own QR pass.',
+            ],
+        ]);
+    }
+
+
+    /**
+     * The complete event package: everything from idea to doors-open and
+     * post-event report, generated even with no AI key.
+     *
+     * @return array<string, mixed>
+     */
+    private function completePackage(EventPlan $plan, int $guests, int $budget, int $breakEven): array
+    {
+        $format = $plan->format ?: 'in_person';
+        $venue = $plan->venue_name ?: ($format === 'online' ? 'Online (meeting link on ticket)' : 'Venue to confirm in '.($plan->city ?: 'your city'));
+        $date = $plan->event_date?->format('l, j F Y') ?: 'Date to confirm';
+        $start = $plan->start_time ? substr((string) $plan->start_time, 0, 5) : '18:00';
+        $idea = $plan->idea ?: $plan->goal ?: "A {$plan->event_type} people remember and talk about.";
+        $ticketLine = ($plan->ticket_mode ?? 'paid') === 'free' || $breakEven <= 0
+            ? 'Free entry — reserve your own QR ticket'
+            : 'Tickets from '.$this->money((int) round($breakEven * 0.8), $plan->currency).' · group tickets available';
+
+        return [
+            'concept' => [
+                'idea' => $idea,
+                'promise' => 'One clear promise: guests leave with '.($plan->goal ?: 'a great experience, new connections and photos worth sharing').'.',
+                'audience' => $plan->audience ?: 'People who love '.$plan->event_type.' experiences',
+                'format' => $format,
+                'positioning' => 'Plan it, price it, sell it, scan it — Soirra keeps planning, tickets, check-in and analytics in one workspace.',
+            ],
+            'venue_brief' => [
+                'venue' => $venue,
+                'address' => $plan->venue_address,
+                'capacity_needed' => (int) ceil($guests * 1.15),
+                'must_have' => ['Capacity for '.(int) ceil($guests * 1.15).' with comfortable circulation', 'Reliable power + backup plan', 'Sound/AV tested before doors', 'Clear entry lanes for QR check-in', 'Parking / drop-off and directions guests can follow', 'Rain or overflow backup for outdoor areas'],
+                'questions_to_ask' => ['What is included in the hire fee and what costs extra?', 'When can vendors load in and when must we clear out?', 'Who is the on-day venue contact?', 'What happens if power or water fails?'],
+            ],
+            'run_sheet' => [
+                ['time' => '-180 min', 'item' => 'Venue access, vendor load-in, power and sound check'],
+                ['time' => '-120 min', 'item' => 'Decor, signage, registration desk and QR scanners ready'],
+                ['time' => '-60 min', 'item' => 'Team briefing: roles, run order, emergency contacts'],
+                ['time' => '-30 min', 'item' => 'Doors team in place, guest list synced for offline check-in'],
+                ['time' => $start, 'item' => 'Doors open — every attendee scanned on their own QR'],
+                ['time' => '+30 min', 'item' => 'Welcome / MC opening, house rules and programme start'],
+                ['time' => 'Mid-event', 'item' => 'Main programme, sponsor/partner mentions, content capture'],
+                ['time' => 'Close', 'item' => 'Thank-you, next-event early list, safe exit and vendor pack-down'],
+                ['time' => '+1 day', 'item' => 'Thank-you email/social, survey, analytics and vendor balances'],
+            ],
+            'flyer' => [
+                'headline' => $plan->title,
+                'subheadline' => $idea,
+                'details' => $date.' · '.$start.' · '.$venue,
+                'call_to_action' => $ticketLine,
+                'design_brief' => 'Bold title readable at thumbnail size, one hero image, date/venue/ticket line in the bottom third, Soirra QR/link space kept clear. Export square, portrait story and landscape versions.',
+                'sizes' => ['1080×1080 feed', '1080×1350 portrait', '1080×1920 story', '1200×628 link share'],
+            ],
+            'social_kit' => [
+                ['channel' => 'Instagram / TikTok', 'copy' => $plan->title.' is coming '.($plan->city ? 'to '.$plan->city.' ' : '').'on '.$date.'. '.$ticketLine.'. Tag who you are bringing — every guest gets their own QR pass.'],
+                ['channel' => 'WhatsApp', 'copy' => 'Hello! You are invited to '.$plan->title.' on '.$date.' at '.$venue.'. '.$ticketLine.'. Reply and I will send your ticket link.'],
+                ['channel' => 'X / Threads', 'copy' => $plan->title.' · '.$date.' · '.$venue.'. '.$ticketLine.'. See you there.'],
+                ['channel' => 'Countdown story', 'copy' => '7 days to '.$plan->title.'. Early tickets close soon — grab yours and bring your people.'],
+            ],
+            'email_kit' => [
+                ['when' => 'Announcement', 'subject' => $plan->title.' — tickets are live', 'body' => 'Hello, '.$idea.' Join us on '.$date.' at '.$venue.'. '.$ticketLine.'.'],
+                ['when' => 'Reminder (3 days before)', 'subject' => 'See you at '.$plan->title.' in 3 days', 'body' => 'Your QR ticket is your entry pass — keep it on your phone. Doors open at '.$start.'. Venue: '.$venue.'.'],
+                ['when' => 'Day before', 'subject' => 'Tomorrow: '.$plan->title.' — your entry checklist', 'body' => 'Bring your QR ticket, arrive early for smooth check-in, and transfer at face value in Soirra if you can no longer come.'],
+                ['when' => 'Thank-you (day after)', 'subject' => 'Thank you for making '.$plan->title.' special', 'body' => 'Thank you for coming. Photos, feedback survey and the early list for the next edition are on the way.'],
+            ],
+            'checkin_plan' => [
+                'lanes' => max(1, (int) ceil($guests / 150)),
+                'staff' => max(2, (int) ceil($guests / 100)),
+                'steps' => ['Sync the guest list before doors so check-in survives bad internet', 'One QR per attendee — group buyers never share one code', 'Manual name/email search lane for anyone without their phone', 'Transferred tickets scan on the new QR only; old codes are dead', 'Watch live checked-in count against capacity'],
+            ],
+            'analytics_plan' => [
+                'watch' => ['Tickets sold vs capacity and break-even', 'Revenue by tier and sales pace by day', 'Group orders and transfers', 'Checked-in rate and no-shows', 'Budget estimated vs actual and vendor balances'],
+                'targets' => ['Break-even at 70% sell-through', 'Check-in rate above 75% of tickets issued', 'Survey response from at least 20% of attendees'],
+                'post_event_report' => 'Soirra event analytics: registrations, revenue, attendance rate, fill rate and trends — compare against this plan before the next edition.',
+            ],
+            'launch_checklist' => [
+                'Confirm title, date, start time, venue and capacity',
+                'Approve ticket tiers and all-in price',
+                'Publish the event page from this plan (one click)',
+                'Post the flyer and announcement copy',
+                'Send announcement email/WhatsApp to your list',
+                'Confirm vendors in writing and lock the run sheet',
+                'Sync check-in team and test one QR scan',
+                'Send day-before reminder with directions',
             ],
         ];
     }
@@ -182,7 +269,7 @@ class AiEventPlanner
     private function enhanceWithAi(EventPlan $plan, array $template): ?array
     {
         $prompt = 'You are an expert event planner. Improve this plan summary and marketing copy. '
-            .'Reply ONLY with JSON: {"summary": "...", "marketing_copy": {"headline": "...", "caption": "..."}}. '
+            .'Reply ONLY with JSON: {"summary": "...", "marketing_copy": {"headline": "...", "caption": "..."}}. Keep every fact given; invent no venue, sponsor or date. '
             ."Event: {$plan->title}, type {$plan->event_type}, guests {$plan->guest_count}, "
             ."city {$plan->city}, audience {$plan->audience}, goal {$plan->goal}. "
             .'Current summary: '.$template['summary'];
