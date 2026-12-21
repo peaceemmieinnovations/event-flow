@@ -22,6 +22,7 @@ class Registration extends Model
     public const STATUS_CANCELLED = 'cancelled';
 
     public const STATUS_ATTENDED = 'attended';
+    public const STATUS_PENDING_APPROVAL = 'pending_approval';
 
     /**
      * @var list<string>
@@ -50,7 +51,7 @@ class Registration extends Model
         'organization',
         'notes',
         'status',
-        'registered_at',
+        'registered_at','ticket_tier_id','promo_code_id','discount_amount','total_amount','approval_status','answers','affiliate_code',
     ];
 
     /**
@@ -62,7 +63,7 @@ class Registration extends Model
             'registered_at' => 'datetime',
             'quantity' => 'integer',
             'buyer_attending' => 'boolean',
-            'attendees' => 'array',
+            'attendees' => 'array','answers'=>'array','discount_amount'=>'integer','total_amount'=>'integer',
         ];
     }
 
@@ -123,6 +124,9 @@ class Registration extends Model
      * Attendees are identified by the email captured at registration, so mail
      * notifications never depend on an account existing.
      */
+    public function ticketTier(){return $this->belongsTo(TicketTier::class);}
+    public function promoCode(){return $this->belongsTo(PromoCode::class);}
+    public function upsellItems(){return $this->hasMany(RegistrationUpsell::class);}
     public function routeNotificationForMail(): string
     {
         return $this->email;

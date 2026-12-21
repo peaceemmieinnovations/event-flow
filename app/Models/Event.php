@@ -107,7 +107,7 @@ class Event extends Model
         'status',
         'registration_deadline',
         'user_id',
-        'published_at',
+        'published_at','requires_approval','affiliate_percent','is_featured','format','online_url',
     ];
 
     /**
@@ -120,7 +120,7 @@ class Event extends Model
             'registration_deadline' => 'datetime',
             'published_at' => 'datetime',
             'capacity' => 'integer',
-            'price_amount' => 'integer',
+            'price_amount' => 'integer','requires_approval'=>'boolean','is_featured'=>'boolean','affiliate_percent'=>'integer',
         ];
     }
 
@@ -154,6 +154,12 @@ class Event extends Model
         return $this->hasMany(CommunicationLog::class);
     }
 
+    public function ticketTiers(): HasMany { return $this->hasMany(TicketTier::class)->orderBy('sort'); }
+    public function promoCodes(): HasMany { return $this->hasMany(PromoCode::class); }
+    public function customQuestions(): HasMany { return $this->hasMany(CustomQuestion::class)->orderBy('sort'); }
+    public function upsells(): HasMany { return $this->hasMany(Upsell::class)->where('active',true); }
+    public function serviceRequests(): HasMany { return $this->hasMany(ServiceRequest::class); }
+    public const CURRENCIES=['NGN','USD','EUR','GBP','GHS','KES','ZAR','CAD','AUD','JPY','CNY','INR','AED','XOF','XAF','UGX','TZS','RWF','ZMW','EGP','MAD'];
     /** @param  Builder<Event>  $query */
     public function scopePublished(Builder $query): void
     {
