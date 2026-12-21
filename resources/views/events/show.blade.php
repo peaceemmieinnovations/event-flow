@@ -84,8 +84,12 @@
                             @if ($event->registration_deadline)
                                 <div><dt>Registration deadline</dt><dd>{{ $event->registration_deadline->format('M j, Y g:i A') }}</dd></div>
                             @endif
+                            <div><dt>Ticket</dt><dd>{{ $event->priceLabel() }}@if (! $event->isFree()) per person @endif</dd></div>
+                            @if ($event->categoryLabel())
+                                <div><dt>Category</dt><dd>{{ $event->categoryLabel() }}</dd></div>
+                            @endif
                             @if ($event->capacity)
-                                <div><dt>Capacity</dt><dd>{{ $event->capacity }} places</dd></div>
+                                <div><dt>Places</dt><dd>{{ $event->spotsRemaining() }} of {{ $event->capacity }} left</dd></div>
                             @endif
                         </dl>
                     @endif
@@ -93,7 +97,8 @@
                     <div class="ef-event-detail__actions" data-event-detail-action>
                         <div class="ef-event-detail__booking">
                             @if ($event->registrationIsOpen())
-                                <x-ui.button :href="route('registrations.create', $event)">Register now</x-ui.button>
+                                <x-ui.button :href="route('registrations.create', $event)">Get tickets · {{ $event->priceLabel() }}</x-ui.button>
+                                <p class="ef-meta">Buy for yourself and your guests — everyone gets their own QR ticket.</p>
                             @else
                                 <x-ui.button :disabled="true">Registration unavailable</x-ui.button>
                                 <p>Registration is closed, unavailable, or this event is full.</p>
@@ -109,7 +114,7 @@
                     <section class="ef-event-detail__description" data-event-detail-description aria-labelledby="event-description-title">
                         <p class="ef-eyebrow">About this event</p>
                         <h2 class="ef-heading-lg" id="event-description-title">Make time for the moment.</h2>
-                        <p>{{ $eventDescription }}</p>
+                        <p>{!! nl2br(e($eventDescription)) !!}</p>
                     </section>
                 @endif
 
@@ -124,7 +129,7 @@
                                     <dt>Date and time</dt>
                                     <dd>
                                         <time datetime="{{ $eventDate->toIso8601String() }}">
-                                            {{ $eventDate->format('M j, Y') }} <span aria-hidden="true">&middot;</span> {{ $eventDate->format('g:i A') }}
+                                            {{ $eventDate->format('M j, Y') }} @if ($event->startTimeLabel()) <span aria-hidden="true">&middot;</span> {{ $event->startTimeLabel() }}@if ($event->endTimeLabel()) – {{ $event->endTimeLabel() }}@endif @endif
                                         </time>
                                     </dd>
                                 </div>

@@ -247,8 +247,8 @@ class AnalyticsService
     public function eventPerformance(int $limit = 8): array
     {
         return array_values(Event::query()
+            ->withSum(['registrations as registration_count' => fn ($query) => $query->whereIn('status', Event::ACTIVE_REGISTRATION_STATUSES)], 'quantity')
             ->withCount([
-                'registrations as registration_count' => fn ($query) => $query->whereIn('status', Event::ACTIVE_REGISTRATION_STATUSES),
                 'tickets as ticket_count',
                 'tickets as checked_in_count' => fn ($query) => $query->where('status', Event::TICKET_STATUS_CHECKED_IN),
             ])
@@ -279,7 +279,7 @@ class AnalyticsService
         $events = ($query ?? Event::query())
             ->published()
             ->where('event_date', '>=', now())
-            ->withCount(['registrations as registration_count' => fn ($q) => $q->whereIn('status', Event::ACTIVE_REGISTRATION_STATUSES)])
+            ->withSum(['registrations as registration_count' => fn ($q) => $q->whereIn('status', Event::ACTIVE_REGISTRATION_STATUSES)], 'quantity')
             ->get(['id', 'title', 'capacity', 'event_date']);
 
         $capacity = (int) $events->sum('capacity');

@@ -34,7 +34,7 @@ class DashboardController extends Controller
             ->published()
             ->where('event_date', '>=', now()->startOfDay())
             ->whereNotIn('id', $upcoming->pluck('event_id')->filter())
-            ->withCount(['registrations as registration_count' => fn ($query) => $query->whereIn('status', Event::ACTIVE_REGISTRATION_STATUSES)])
+            ->withSum(['registrations as registration_count' => fn ($query) => $query->whereIn('status', Event::ACTIVE_REGISTRATION_STATUSES)], 'quantity')
             ->orderByDesc('registration_count')
             ->orderBy('event_date')
             ->take(3)

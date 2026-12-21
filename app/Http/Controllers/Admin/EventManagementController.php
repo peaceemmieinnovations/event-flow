@@ -28,8 +28,8 @@ class EventManagementController extends Controller
         $filters = $this->filters($request);
 
         $events = $this->scopeEvents($request, Event::query())
+            ->withSum(['registrations as registration_count' => fn ($query) => $query->whereIn('status', Event::ACTIVE_REGISTRATION_STATUSES)], 'quantity')
             ->withCount([
-                'registrations as registration_count' => fn ($query) => $query->whereIn('status', Event::ACTIVE_REGISTRATION_STATUSES),
                 'tickets as ticket_count',
                 'tickets as checked_in_count' => fn ($query) => $query->where('status', Event::TICKET_STATUS_CHECKED_IN),
             ])
