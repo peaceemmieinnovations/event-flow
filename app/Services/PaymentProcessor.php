@@ -26,8 +26,8 @@ class PaymentProcessor
     {
         $event = $registration->event;
 
-        if ($event->isFree()) {
-            throw new \InvalidArgumentException('Free events do not require a payment.');
+        if (($registration->total_amount ?? 0) <= 0) {
+            throw new \InvalidArgumentException('This order does not require a payment.');
         }
 
         return DB::transaction(function () use ($registration, $event): Payment {
@@ -109,6 +109,7 @@ class PaymentProcessor
     public function settle(Payment $payment, array $data): Ticket
     {
         return DB::transaction(function () use ($payment, $data): Ticket {
+            Registration::query()->lockForUpdate()->findOrFail($payment->registration_id);
             $locked = Payment::query()->lockForUpdate()->findOrFail($payment->id);
 
             if ($locked->status === Payment::STATUS_SUCCESSFUL) {

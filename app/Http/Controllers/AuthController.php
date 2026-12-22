@@ -96,7 +96,7 @@ class AuthController extends Controller
         $status = Password::reset(
             ['email' => Str::lower(trim($data['email'])), 'password' => $data['password'], 'token' => $data['token']],
             function (User $user, string $password): void {
-                $user->forceFill(['password' => Hash::make($password)])->save();
+                $user->forceFill(['password' => Hash::make($password), 'remember_token' => Str::random(60)])->save();
             },
         );
 

@@ -41,7 +41,7 @@ Route::post('/tickets/{token}/transfer', [TicketTransferController::class, 'tran
 
 Route::get('/payments/callback', [PaymentController::class, 'callback'])->middleware('throttle:30,1')->name('payments.callback');
 Route::post('/payments/webhook', [PaymentController::class, 'webhook'])->name('payments.webhook');
-Route::post('/payments/{payment}/retry', [PaymentController::class, 'retry'])->name('payments.retry');
+Route::post('/payments/{payment}/retry', [PaymentController::class, 'retry'])->middleware('throttle:10,1')->name('payments.retry');
 
 /*
 |--------------------------------------------------------------------------
@@ -62,8 +62,8 @@ Route::middleware('guest')->group(function (): void {
 
 Route::post('/logout', [AuthController::class, 'destroy'])->middleware('auth')->name('logout');
 
-Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->middleware('guest')->name('auth.google');
-Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
+Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->middleware(['guest','throttle:10,1'])->name('auth.google');
+Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->middleware(['guest','throttle:10,1'])->name('auth.google.callback');
 
 Route::view('/privacy', 'legal.privacy')->name('privacy');
 Route::view('/terms', 'legal.terms')->name('terms');
@@ -86,9 +86,9 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/planner', [PlannerController::class, 'index'])->name('planner.index');
     Route::get('/planner/create', [PlannerController::class, 'create'])->name('planner.create');
-    Route::post('/planner', [PlannerController::class, 'store'])->name('planner.store');
+    Route::post('/planner', [PlannerController::class, 'store'])->middleware('throttle:5,1')->name('planner.store');
     Route::get('/planner/{plan}', [PlannerController::class, 'show'])->name('planner.show');
-    Route::post('/planner/{plan}/regenerate', [PlannerController::class, 'regenerate'])->name('planner.regenerate');
+    Route::post('/planner/{plan}/regenerate', [PlannerController::class, 'regenerate'])->middleware('throttle:5,1')->name('planner.regenerate');
     Route::post('/planner/{plan}/convert', [PlannerController::class, 'convertToEvent'])->name('planner.convert');
     Route::post('/planner/{plan}/tasks', [PlannerController::class, 'addTask'])->name('planner.tasks.add');
     Route::post('/planner/{plan}/tasks/{task}/toggle', [PlannerController::class, 'toggleTask'])->name('planner.tasks.toggle');
@@ -140,7 +140,7 @@ Route::get('/discover',[GapController::class,'discover'])->name('discover');
 Route::post('/events/{event}/save',[GapController::class,'saveEvent'])->middleware('auth')->name('events.save');
 Route::get('/tickets/{token}/calendar.ics',[GapController::class,'calendar'])->name('tickets.calendar');
 Route::get('/tickets/{token}/wallet',[GapController::class,'wallet'])->name('tickets.wallet');
-Route::post('/payments/crypto/webhook',[GapController::class,'cryptoWebhook'])->name('payments.crypto.webhook');
+Route::post('/payments/crypto/webhook',[GapController::class,'cryptoWebhook'])->middleware('throttle:60,1')->name('payments.crypto.webhook');
 Route::middleware('auth')->group(function(){
  Route::get('/organizer/growth',[GapController::class,'organizer'])->name('organizer.growth');
  Route::post('/organizer/events/{event}/tiers',[GapController::class,'storeTier'])->name('organizer.tiers');

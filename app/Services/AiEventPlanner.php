@@ -281,10 +281,9 @@ class AiEventPlanner
                     continue;
                 }
                 $json = json_decode(trim(preg_replace('/^```(?:json)?|```$/m', '', $text)), true);
-                if (is_array($json) && ! empty($json['summary'])) {
-                    $json['_provider'] = $name;
-
-                    return $json;
+                if (is_array($json) && is_string($json['summary'] ?? null) && trim($json['summary']) !== '') {
+                    $copy = is_array($json['marketing_copy'] ?? null) ? $json['marketing_copy'] : [];
+                    return ['summary'=>mb_substr(trim($json['summary']),0,600),'marketing_copy'=>['headline'=>is_string($copy['headline']??null)?mb_substr(trim($copy['headline']),0,160):$template['marketing_copy']['headline'],'caption'=>is_string($copy['caption']??null)?mb_substr(trim($copy['caption']),0,500):$template['marketing_copy']['caption']],'_provider'=>$name];
                 }
             } catch (Throwable $exception) {
                 Log::warning('AI planner provider failed, falling back.', [
@@ -302,14 +301,14 @@ class AiEventPlanner
         $providers = [];
 
         if ($key = config('services.gemini.key')) {
-            $providers['gemini'] = fn (string $prompt) => Http::timeout(20)
-                ->post('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='.$key, [
+            $providers['gemini'] = fn (string $prompt) => Http::connectTimeout(3)->timeout(8)
+                ->withHeaders(['x-goog-api-key'=>$key])->post('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', [
                     'contents' => [['parts' => [['text' => $prompt]]]],
                 ])->json('candidates.0.content.parts.0.text');
         }
 
         if ($key = config('services.groq.key')) {
-            $providers['groq'] = fn (string $prompt) => Http::timeout(20)->withToken($key)
+            $providers['groq'] = fn (string $prompt) => Http::connectTimeout(3)->timeout(8)->withToken($key)
                 ->post('https://api.groq.com/openai/v1/chat/completions', [
                     'model' => 'llama-3.3-70b-versatile',
                     'messages' => [['role' => 'user', 'content' => $prompt]],
@@ -317,7 +316,7 @@ class AiEventPlanner
         }
 
         if ($key = config('services.openrouter.key')) {
-            $providers['openrouter'] = fn (string $prompt) => Http::timeout(20)->withToken($key)
+            $providers['openrouter'] = fn (string $prompt) => Http::connectTimeout(3)->timeout(8)->withToken($key)
                 ->post('https://openrouter.ai/api/v1/chat/completions', [
                     'model' => 'meta-llama/llama-3.3-70b-instruct:free',
                     'messages' => [['role' => 'user', 'content' => $prompt]],

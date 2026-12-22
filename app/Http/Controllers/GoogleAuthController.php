@@ -48,8 +48,8 @@ class GoogleAuthController extends Controller
     {
         abort_unless($this->configured(), 404);
 
-        if ($request->string('error')->isNotEmpty()
-            || ! hash_equals((string) $request->session()->pull('google_oauth_state'), (string) $request->string('state'))) {
+        $expectedState=(string)$request->session()->pull('google_oauth_state'); $givenState=(string)$request->string('state');
+        if ($request->string('error')->isNotEmpty() || $expectedState==='' || $givenState==='' || ! hash_equals($expectedState,$givenState)) {
             return to_route('login')->with('error', 'Google sign-in was cancelled or could not be verified. Please try again.');
         }
 
@@ -75,7 +75,7 @@ class GoogleAuthController extends Controller
         $email = Str::lower(trim((string) ($profile['email'] ?? '')));
         $googleId = (string) ($profile['sub'] ?? '');
 
-        if ($email === '' || $googleId === '' || ! ($profile['email_verified'] ?? false)) {
+        if ($email === '' || $googleId === '' || ($profile['email_verified'] ?? false) !== true) {
             return to_route('login')->with('error', 'Your Google email is not verified, so we cannot sign you in with it.');
         }
 
@@ -83,11 +83,15 @@ class GoogleAuthController extends Controller
             ?? User::query()->whereRaw('LOWER(email) = ?', [$email])->first();
 
         if ($user) {
+            if ($user->google_id && $user->google_id !== $googleId) { return to_route('login')->with('error','This email is already linked to a different Google account.'); }
+            $wasUnverified=$user->email_verified_at===null;
             // Link Google to the existing account (same verified email).
             $user->forceFill([
                 'google_id' => $googleId,
                 'avatar' => $profile['picture'] ?? $user->avatar,
                 'email_verified_at' => $user->email_verified_at ?? now(),
+                'password' => $wasUnverified ? Hash::make(Str::random(48)) : $user->password,
+                'remember_token' => $wasUnverified ? Str::random(60) : $user->remember_token,
             ])->save();
         } else {
             $user = User::create([
