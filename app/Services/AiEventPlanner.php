@@ -12,10 +12,13 @@ use Throwable;
  *
  * The template engine always produces a complete plan (budget split,
  * vendor checklist, timeline, ticket pricing, marketing calendar, risks)
- * with no API key at all. When GEMINI_API_KEY, GROQ_API_KEY or
- * OPENROUTER_API_KEY is configured server-side, the plan summary and
- * marketing copy are enhanced by that provider; any failure falls back
- * to the template and is labelled as such. Keys never reach the browser.
+ * with no API key at all, so the planner never dead-ends. Free providers
+ * are tried in order — Gemini, Groq, OpenRouter, then an optional Lovable
+ * endpoint (your own Lovable Cloud function; see docs/AI-PLANNER.md) —
+ * and the first good answer enhances the summary and marketing copy.
+ * Every failure (no key, retired model, rate limit, bad JSON) falls
+ * through to the next provider and finally to the template, labelled
+ * honestly in the plan. Keys stay server-side, never in the browser.
  */
 class AiEventPlanner
 {
@@ -50,6 +53,12 @@ class AiEventPlanner
             $provider = $enhanced['_provider'] ?? 'ai';
             unset($template['_provider']);
         }
+
+        $template['ai_status'] = [
+            'provider' => $provider,
+            'enhanced' => $provider !== 'template',
+            'providers_connected' => $this->connectedProviders(),
+        ];
 
         $plan->update(['plan' => $template, 'ai_provider' => $provider, 'status' => 'planned']);
         $this->seedTasks($plan, $template);
@@ -259,6 +268,12 @@ class AiEventPlanner
         }
     }
 
+    /** Provider names with a key/endpoint configured (names only, never keys). */
+    public function connectedProviders(): array
+    {
+        return array_keys($this->providers());
+    }
+
     /**
      * Optional AI enhancement. Returns null (template stands) when no key
      * is configured or every provider fails.
@@ -277,15 +292,20 @@ class AiEventPlanner
         foreach ($this->providers() as $name => $call) {
             try {
                 $text = $call($prompt);
-                if (! $text) {
-                    continue;
-                }
-                $json = json_decode(trim(preg_replace('/^```(?:json)?|```$/m', '', $text)), true);
-                if (is_array($json) && ! empty($json['summary'])) {
-                    $json['_provider'] = $name;
+                $json = $text ? $this->decodeJson($text) : null;
+                if (is_array($json) && ! empty($json['summary']) && is_string($json['summary'])) {
+                    $clean = ['summary' => mb_substr(trim($json['summary']), 0, 600), '_provider' => $name];
+                    $copy = $json['marketing_copy'] ?? null;
+                    if (is_array($copy) && ! empty($copy['headline']) && ! empty($copy['caption'])) {
+                        $clean['marketing_copy'] = [
+                            'headline' => mb_substr(trim((string) $copy['headline']), 0, 160),
+                            'caption' => mb_substr(trim((string) $copy['caption']), 0, 500),
+                        ];
+                    }
 
-                    return $json;
+                    return $clean;
                 }
+                Log::warning('AI planner provider returned no usable JSON, trying next.', ['provider' => $name]);
             } catch (Throwable $exception) {
                 Log::warning('AI planner provider failed, falling back.', [
                     'provider' => $name, 'error' => $exception->getMessage(),
@@ -296,35 +316,110 @@ class AiEventPlanner
         return null;
     }
 
-    /** @return array<string, callable(string): ?string> */
+    /** @return array<string, mixed>|null */
+    private function decodeJson(string $text): ?array
+    {
+        $text = trim(preg_replace('/^```(?:json)?|```$/m', '', $text));
+        $json = json_decode($text, true);
+        if (is_array($json)) {
+            return $json;
+        }
+        // Some free models wrap JSON in prose; take the outermost object.
+        $start = strpos($text, '{');
+        $end = strrpos($text, '}');
+        if ($start !== false && $end !== false && $end > $start) {
+            $json = json_decode(substr($text, $start, $end - $start + 1), true);
+
+            return is_array($json) ? $json : null;
+        }
+
+        return null;
+    }
+
+    /**
+     * Free-provider chain. Model names are env-overridable because free
+     * models retire often; each provider also tries a second model so one
+     * retired name does not kill the AI. Defaults verified working on
+     * Peace's SSGIN app, 22 Dec 2026 (Gemini/Groq); OpenRouter uses its
+     * free router. Lovable is opt-in only: point LOVABLE_AI_ENDPOINT at
+     * your own Lovable Cloud edge function — never paste a project
+     * LOVABLE_API_KEY here (it belongs inside that Lovable project).
+     *
+     * @return array<string, callable(string): ?string>
+     */
     private function providers(): array
     {
         $providers = [];
 
         if ($key = config('services.gemini.key')) {
-            $providers['gemini'] = fn (string $prompt) => Http::timeout(20)
-                ->post('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='.$key, [
-                    'contents' => [['parts' => [['text' => $prompt]]]],
-                ])->json('candidates.0.content.parts.0.text');
+            $models = array_filter([config('services.gemini.model'), 'gemini-2.5-flash-lite']);
+            $providers['gemini'] = function (string $prompt) use ($key, $models) {
+                foreach (array_unique($models) as $model) {
+                    $response = Http::timeout(20)->acceptJson()
+                        ->withHeaders(['x-goog-api-key' => $key])
+                        ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", [
+                            'contents' => [['parts' => [['text' => $prompt]]]],
+                            'generationConfig' => ['responseMimeType' => 'application/json', 'maxOutputTokens' => 800],
+                        ]);
+                    if ($response->successful() && ($text = $response->json('candidates.0.content.parts.0.text'))) {
+                        return $text;
+                    }
+                    Log::warning('Gemini model failed.', ['model' => $model, 'status' => $response->status()]);
+                }
+
+                return null;
+            };
         }
 
         if ($key = config('services.groq.key')) {
-            $providers['groq'] = fn (string $prompt) => Http::timeout(20)->withToken($key)
-                ->post('https://api.groq.com/openai/v1/chat/completions', [
-                    'model' => 'llama-3.3-70b-versatile',
-                    'messages' => [['role' => 'user', 'content' => $prompt]],
-                ])->json('choices.0.message.content');
+            $providers['groq'] = fn (string $prompt) => $this->openAiChat(
+                'https://api.groq.com/openai/v1/chat/completions', $key,
+                array_filter([config('services.groq.model'), 'openai/gpt-oss-20b']), $prompt, 'groq'
+            );
         }
 
         if ($key = config('services.openrouter.key')) {
-            $providers['openrouter'] = fn (string $prompt) => Http::timeout(20)->withToken($key)
-                ->post('https://openrouter.ai/api/v1/chat/completions', [
-                    'model' => 'meta-llama/llama-3.3-70b-instruct:free',
-                    'messages' => [['role' => 'user', 'content' => $prompt]],
-                ])->json('choices.0.message.content');
+            $providers['openrouter'] = fn (string $prompt) => $this->openAiChat(
+                'https://openrouter.ai/api/v1/chat/completions', $key,
+                array_filter([config('services.openrouter.model'), 'meta-llama/llama-3.3-70b-instruct:free']), $prompt, 'openrouter',
+                ['HTTP-Referer' => config('app.url'), 'X-Title' => 'Soirra AI Planner']
+            );
+        }
+
+        if (($endpoint = config('services.lovable.endpoint')) && ($key = config('services.lovable.key'))) {
+            $providers['lovable'] = fn (string $prompt) => $this->openAiChat(
+                $endpoint, $key, [config('services.lovable.model')], $prompt, 'lovable'
+            );
         }
 
         return $providers;
+    }
+
+    /**
+     * One OpenAI-compatible chat call, trying each model in turn.
+     *
+     * @param  list<string>  $models
+     * @param  array<string, string>  $headers
+     */
+    private function openAiChat(string $url, string $key, array $models, string $prompt, string $provider, array $headers = []): ?string
+    {
+        foreach (array_unique($models) as $model) {
+            $response = Http::timeout(25)->acceptJson()->withToken($key)->withHeaders($headers)
+                ->post($url, [
+                    'model' => $model,
+                    'messages' => [['role' => 'user', 'content' => $prompt]],
+                    'max_tokens' => 800,
+                    'temperature' => 0.7,
+                ]);
+            if ($response->successful() && ($text = $response->json('choices.0.message.content'))) {
+                return $text;
+            }
+            Log::warning('AI provider model failed.', [
+                'provider' => $provider, 'model' => $model, 'status' => $response->status(),
+            ]);
+        }
+
+        return null;
     }
 
     private function money(int $minor, string $currency): string
