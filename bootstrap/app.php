@@ -19,6 +19,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // instead of a session token.
         $middleware->validateCsrfTokens(except: [
             'payments/webhook',
+            'payments/crypto/webhook',
+            'admin/events/*/check-in/sync',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

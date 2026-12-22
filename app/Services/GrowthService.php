@@ -31,7 +31,7 @@ class GrowthService{
   $address=config('services.crypto.addresses.'.strtolower($asset).'_'.strtolower($network));
   if(!filled($address)) throw new \DomainException('Crypto payments are not configured for '.$asset.' on '.$network.'.');
   $rate=(float)config('services.crypto.rates.'.strtolower($asset),0);
-  $major=$p->amount/100; $crypto=$rate>0?rtrim(rtrim(number_format($major/$rate,8,'.',''),'0'),'.'):(string)$major;
+  if($rate<=0) throw new \DomainException('Crypto rate is not configured for '.$asset.'.'); $major=$p->amount/100; $crypto=$rate>0?rtrim(rtrim(number_format($major/$rate,8,'.',''),'0'),'.'):(string)$major;
   return CryptoCharge::create(['payment_id'=>$p->id,'asset'=>strtoupper($asset),'network'=>$network,'address'=>$address,'amount_crypto'=>$crypto,'expires_at'=>now()->addMinutes(30)]);
  }
  public function confirmCrypto(CryptoCharge $c,string $txHash):CryptoCharge{

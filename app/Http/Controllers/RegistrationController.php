@@ -145,7 +145,7 @@ class RegistrationController extends Controller
                     'quantity' => count($attendees),
                     'buyer_attending' => $buyerAttending,
                     'attendees' => $attendees,
-                    'status' => $locked->requires_approval ? Registration::STATUS_PENDING_APPROVAL : (($locked->isFree()||($quote['total']??1)===0) ? Registration::STATUS_CONFIRMED : Registration::STATUS_PENDING),
+                    'status' => $locked->requires_approval ? Registration::STATUS_PENDING_APPROVAL : ((($quote['total']??1)===0) ? Registration::STATUS_CONFIRMED : Registration::STATUS_PENDING),
                     'registered_at' => now(),
                     'ticket_tier_id'=>$tier?->id,'promo_code_id'=>$promo?->id,'discount_amount'=>$quote['discount'],
                     'total_amount'=>$quote['total'],'answers'=>$answers ?: null,
@@ -171,7 +171,7 @@ class RegistrationController extends Controller
         if ($registration->status === Registration::STATUS_PENDING_APPROVAL) {
             return to_route('registrations.confirmation', $registration)->with('status','Registration received — awaiting organizer approval.');
         }
-        if ($event->isFree() || ($registration->total_amount ?? 1) === 0) {
+        if (($registration->total_amount ?? 1) === 0) {
             app(PricingService::class)->reserve($registration);
             app(PricingService::class)->commission($registration);
             $this->tickets->issueAll($registration);

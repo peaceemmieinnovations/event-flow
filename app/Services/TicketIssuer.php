@@ -33,6 +33,8 @@ class TicketIssuer
     {
         return DB::transaction(function () use ($registration): Collection {
             $locked = Registration::query()->lockForUpdate()->findOrFail($registration->id);
+            $existingAll = $locked->tickets()->lockForUpdate()->get();
+            if ($existingAll->count() >= max(1, (int) $locked->quantity)) { return $existingAll; }
             $tickets = collect();
 
             foreach ($locked->attendeeList() as $attendee) {
