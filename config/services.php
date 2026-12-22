@@ -40,10 +40,18 @@ return [
         'redirect_uri' => env('GOOGLE_REDIRECT_URI'),
     ],
 
-    // AI event planner providers (server-side only, all optional).
-    'gemini' => ['key' => env('GEMINI_API_KEY')],
-    'groq' => ['key' => env('GROQ_API_KEY')],
-    'openrouter' => ['key' => env('OPENROUTER_API_KEY')],
+    // AI event planner free providers (server-side only, all optional;
+    // template plan works with none). See docs/AI-PLANNER.md.
+    'gemini' => ['key' => env('GEMINI_API_KEY'), 'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite')],
+    'groq' => ['key' => env('GROQ_API_KEY'), 'model' => env('GROQ_MODEL', 'openai/gpt-oss-120b')],
+    'openrouter' => ['key' => env('OPENROUTER_API_KEY'), 'model' => env('OPENROUTER_MODEL', 'openrouter/free')],
+    // Optional: your own Lovable Cloud edge function URL + its shared
+    // secret. Not a Lovable project LOVABLE_API_KEY (that stays in Lovable).
+    'lovable' => [
+        'endpoint' => env('LOVABLE_AI_ENDPOINT'),
+        'key' => env('LOVABLE_AI_SECRET'),
+        'model' => env('LOVABLE_AI_MODEL', 'google/gemini-3.5-flash-lite'),
+    ],
 
     'crypto' => ['webhook_secret'=>env('CRYPTO_WEBHOOK_SECRET'),'addresses'=>['usdt_tron'=>env('CRYPTO_USDT_TRON_ADDRESS'),'usdt_ethereum'=>env('CRYPTO_USDT_ETH_ADDRESS'),'usdc_ethereum'=>env('CRYPTO_USDC_ETH_ADDRESS'),'btc_bitcoin'=>env('CRYPTO_BTC_ADDRESS'),'eth_ethereum'=>env('CRYPTO_ETH_ADDRESS')],'rates'=>['usdt'=>(float)env('CRYPTO_USDT_RATE',1),'usdc'=>(float)env('CRYPTO_USDC_RATE',1),'btc'=>(float)env('CRYPTO_BTC_RATE',0),'eth'=>(float)env('CRYPTO_ETH_RATE',0)]],
     'apple_wallet' => ['pass_type_id'=>env('APPLE_WALLET_PASS_TYPE_ID'),'certificate_path'=>env('APPLE_WALLET_CERTIFICATE_PATH')],
