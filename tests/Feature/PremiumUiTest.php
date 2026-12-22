@@ -25,14 +25,14 @@ class PremiumUiTest extends TestCase
         $this->assertStringContainsString('sr-bottom-nav', $layout);
     }
 
-    public function test_former_brand_is_locked_and_ai_is_special(): void
+    public function test_purple_brand_former_font_is_locked_and_ai_is_special(): void
     {
-        // Peace: former colour + font, upgraded design only.
+        // Peace: purple colour he prefers + former Instrument Sans font, upgraded easy design.
         $css = file_get_contents(resource_path('css/app.css'));
-        foreach (['#f4f2ec', '#181916', '#285548', '#1e4439', '#216a4e', '#92580d', 'Instrument Sans', '.sr-ai-hero', '.sr-ai-builds'] as $brand) {
+        foreach (['#faf6ef', '#150826', '#2a1150', '#7c3aed', '#ff5a3c', '#ff3d7e', '#ffb03a', 'Instrument Sans', '.sr-ai-hero', '.sr-ai-builds'] as $brand) {
             $this->assertStringContainsString($brand, $css);
         }
-        foreach (['#faf6ef', '#150826', '#2a1150', '#ff5a3c', '#ff3d7e', '#7c3aed', '#ffb03a', 'Fraunces'] as $premiumBrand) {
+        foreach (['#285548', '#1e4439', 'Fraunces'] as $premiumBrand) {
             $this->assertStringNotContainsString($premiumBrand, $css);
         }
         $layout = file_get_contents(resource_path('views/layouts/app.blade.php'));
