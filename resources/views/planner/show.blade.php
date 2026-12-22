@@ -5,7 +5,10 @@
 <section class="ef-container" data-scroll-section>
     <header class="ef-page-header">
         <div>
-            <p class="ef-eyebrow">AI event plan &middot; {{ $plan->ai_provider === 'template' ? 'Smart template' : 'Enhanced by '.ucfirst((string) $plan->ai_provider) }}</p>
+            <p class="ef-eyebrow">AI event plan &middot; {{ $plan->ai_provider === 'template' ? 'Smart plan' : 'Enhanced by '.ucfirst((string) $plan->ai_provider).' AI' }}</p>
+            @if ($plan->ai_provider === 'template')
+                <p class="ef-meta">{{ empty($p['ai_status']['providers_connected'] ?? []) ? 'Your full plan is ready. AI writing switches on when a free AI key is connected — tap Refresh plan after that.' : 'Your full plan is ready. AI was busy just now, so the smart plan filled in — tap Refresh plan to try AI again.' }}</p>
+            @endif
             <h1 class="ef-heading-xl">{{ $plan->title }}</h1>
             <p class="ef-lead">{{ $p['summary'] ?? '' }}</p>
             <p class="ef-meta">{{ ucfirst($plan->event_type) }} &middot; {{ $plan->guest_count }} guests &middot; {{ $money($plan->budget_amount) }} budget

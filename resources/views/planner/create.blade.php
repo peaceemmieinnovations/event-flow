@@ -24,8 +24,10 @@
         <li><span>☑</span>Run sheet</li>
         <li><span>⌖</span>Check-in plan</li>
     </ul>
-    <p class="sr-ai-example"><b>Example:</b> “Young Creators Night, 300 guests, ₦2,500,000 budget, Lagos” — that is enough. AI fills the rest, you approve before anything publishes.</p>
-    <form class="ef-form sr-ai-form" method="POST" action="{{ route('planner.store') }}">
+    <p class="sr-ai-example"><b>Example:</b> “Young Creators Night, 300 guests, ₦2,500,000 budget, Lagos” — that is enough. AI fills the rest, you approve before anything publishes.
+        <button class="ef-link" type="button" id="sr-ai-fill-example">Try this example</button></p>
+    <p class="ef-meta">Only 3 things are needed: title, guests, budget. Everything else is optional.</p>
+    <form class="ef-form sr-ai-form" method="POST" action="{{ route('planner.store') }}" id="sr-ai-form">
         @csrf
         <x-flash />
         <div class="ef-form__grid">
@@ -85,4 +87,19 @@
         </div>
     </form>
 </section>
+<script>
+document.getElementById('sr-ai-fill-example')?.addEventListener('click', function () {
+    var set = function (id, value) { var el = document.getElementById(id); if (el) el.value = value; };
+    set('title', 'Young Creators Night'); set('event_type', 'concert');
+    set('guest_count', '300'); set('budget', '2500000'); set('currency', 'NGN');
+    set('city', 'Lagos'); set('audience', 'Young creators and founders');
+    set('idea', 'A night where young creators meet, learn, perform and find collaborators.');
+    document.getElementById('title')?.focus();
+});
+document.getElementById('sr-ai-form')?.addEventListener('submit', function () {
+    this.querySelectorAll('button[type="submit"]').forEach(function (b) {
+        b.disabled = true; b.textContent = 'Building your event…';
+    });
+});
+</script>
 @endsection
