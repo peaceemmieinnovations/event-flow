@@ -121,7 +121,7 @@ class CommunicationService
             CommunicationLog::TYPE_TICKET_ISSUED,
             'Your ticket is ready · '.$event->title,
             'Hello '.$ticket->attendeeName().', your own Soirra ticket is ready. '
-                .'Open it to see your QR code, claim it to your account, or transfer it if you cannot attend.',
+                .'Open it to see your QR code, download it as a PDF or image (the PDF is attached to this email), claim it to your account, or transfer it if you cannot attend.',
             force: $force,
             ticket: $ticket,
             recipientEmail: $ticket->attendeeEmail(),

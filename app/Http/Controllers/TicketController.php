@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Ticket;
+use App\Services\TicketDownloadService;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class TicketController extends Controller
@@ -22,6 +24,41 @@ class TicketController extends Controller
     {
         return view('tickets.print', [
             'ticket' => $this->findTicket($token),
+        ]);
+    }
+
+    public function downloadPdf(string $token, TicketDownloadService $downloads): Response
+    {
+        $ticket = $this->findTicket($token);
+
+        return $this->download(
+            $downloads->pdf($ticket),
+            $downloads->filename($ticket, 'pdf'),
+            'application/pdf',
+        );
+    }
+
+    public function downloadSvg(string $token, TicketDownloadService $downloads): Response
+    {
+        $ticket = $this->findTicket($token);
+
+        return $this->download(
+            $downloads->svg($ticket),
+            $downloads->filename($ticket, 'svg'),
+            'image/svg+xml',
+        );
+    }
+
+    private function download(string $contents, string $filename, string $mime): Response
+    {
+        return response($contents, 200, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            'Content-Length' => (string) strlen($contents),
+            // The file carries the door QR code: never cache or index it.
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+            'X-Robots-Tag' => 'noindex, nofollow',
         ]);
     }
 

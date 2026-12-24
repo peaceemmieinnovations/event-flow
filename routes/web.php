@@ -36,6 +36,8 @@ Route::post('/registrations/{registration}/resend', [RegistrationController::cla
 
 Route::get('/tickets/{token}', [TicketController::class, 'show'])->name('tickets.show');
 Route::get('/tickets/{token}/print', [TicketController::class, 'print'])->name('tickets.print');
+Route::get('/tickets/{token}/download.pdf', [TicketController::class, 'downloadPdf'])->middleware('throttle:30,1')->name('tickets.download.pdf');
+Route::get('/tickets/{token}/download.svg', [TicketController::class, 'downloadSvg'])->middleware('throttle:30,1')->name('tickets.download.svg');
 Route::post('/tickets/{token}/claim', [TicketTransferController::class, 'claim'])->middleware('auth')->name('tickets.claim');
 Route::post('/tickets/{token}/transfer', [TicketTransferController::class, 'transfer'])->middleware('throttle:10,1')->name('tickets.transfer');
 

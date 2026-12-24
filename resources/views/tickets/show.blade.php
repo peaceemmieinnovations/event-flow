@@ -5,12 +5,14 @@
         <div class="ef-container ef-container--narrow">
             <p class="ef-eyebrow">Soirra ticket</p>
             <h1 class="ef-heading-xl">Your ticket is ready</h1>
-            <p class="ef-lead">Present the QR code below at the door. You can also print it for a physical copy.</p>
+            <p class="ef-lead">Present the QR code below at the door, or download your ticket as a PDF or image to keep on your phone.</p>
 
             @include('tickets.partials.card', ['ticket' => $ticket, 'mode' => 'screen'])
 
             <div class="ef-ticket-page__actions">
-                <x-ui.button :href="route('tickets.print', $ticket->token)">Print ticket</x-ui.button>
+                <x-ui.button :href="route('tickets.download.pdf', $ticket->token)">Download ticket (PDF)</x-ui.button>
+                <a class="ef-button ef-button--secondary" href="{{ route('tickets.download.svg', $ticket->token) }}" download>Download image</a>
+                <a class="ef-button ef-button--secondary" href="{{ route('tickets.print', $ticket->token) }}">Print ticket</a>
                 <a class="ef-button ef-button--secondary" href="{{ route('events.show', $ticket->event) }}">View event</a>
                 <a class="ef-button ef-button--ghost" href="{{ route('home') }}">Back to home</a>
             </div>

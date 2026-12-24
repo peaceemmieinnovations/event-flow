@@ -12,9 +12,11 @@
 
     <main id="main-content" class="ef-ticket-print__stage" tabindex="-1">
         <div class="ef-ticket-print__toolbar" data-print-toolbar>
-            <p class="ef-meta">Print this page, or open it as a PDF and present it at the door.</p>
+            <p class="ef-meta">Download your ticket as a PDF or image, or print this page and present it at the door.</p>
             <div class="ef-actions">
-                <button class="ef-button ef-button--primary" type="button" data-print-button>Print ticket</button>
+                <a class="ef-button ef-button--primary" href="{{ route('tickets.download.pdf', $ticket->token) }}">Download ticket (PDF)</a>
+                <a class="ef-button ef-button--secondary" href="{{ route('tickets.download.svg', $ticket->token) }}" download>Download image</a>
+                <button class="ef-button ef-button--secondary" type="button" data-print-button>Print ticket</button>
                 <a class="ef-button ef-button--secondary" href="{{ route('tickets.show', $ticket->token) }}">Back to ticket</a>
             </div>
         </div>

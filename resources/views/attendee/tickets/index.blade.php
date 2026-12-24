@@ -44,6 +44,7 @@
                             <div class="ef-wallet__actions">
                                 <x-badge :label="$ticket->status" />
                                 <a class="ef-button ef-button--secondary" href="{{ route('attendee.tickets.show', $ticket->token) }}">Open</a>
+                                <a class="ef-button ef-button--ghost" href="{{ route('tickets.download.pdf', $ticket->token) }}">Download PDF</a>
                                 <a class="ef-button ef-button--ghost" href="{{ route('tickets.print', $ticket->token) }}">Print</a>
                             </div>
                         </li>

@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\CommunicationLog;
+use App\Services\TicketDownloadService;
 use App\Models\Registration;
 use App\Models\Ticket;
 use Illuminate\Bus\Queueable;
@@ -61,6 +62,25 @@ class EventLifecycleNotification extends Notification implements ShouldQueue
         if ($ticket) {
             $mail->action('View your ticket', route('tickets.show', $ticket->token));
             $mail->line('Ticket number: '.$ticket->ticket_number);
+
+            if ($this->type !== CommunicationLog::TYPE_EVENT_CANCELLED) {
+                $mail->line('Download your ticket (PDF): '.route('tickets.download.pdf', $ticket->token));
+                $mail->line('Download ticket image: '.route('tickets.download.svg', $ticket->token));
+
+                // Attach the PDF so the ticket works offline at the door.
+                // A generation failure must never stop the email itself.
+                try {
+                    $downloads = app(TicketDownloadService::class);
+                    $mail->attachData(
+                        $downloads->pdf($ticket),
+                        $downloads->filename($ticket, 'pdf'),
+                        ['mime' => 'application/pdf'],
+                    );
+                    $mail->line('Your ticket PDF is also attached to this email.');
+                } catch (\Throwable) {
+                    // Download links above still work.
+                }
+            }
         } else {
             $mail->action('View event', route('events.show', $event));
         }
