@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -36,19 +37,31 @@ class HostEventController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $user = $request->user();
         $data = $this->validatedData($request);
-        $data['user_id'] = $request->user()->id;
-        $data['status'] = Event::STATUS_PENDING_REVIEW;
+        $data['user_id'] = $user->id;
 
-        Event::create($data);
+        // Creating an event is free for everyone. Free events go live
+        // straight away; paid events are reviewed first, and Soirra only
+        // earns the ticket service fee on paid tickets.
+        $isFree = $data['event_type'] === Event::TYPE_FREE;
+        $data['status'] = ($isFree || $user->hasAnyRole([User::ROLE_ADMIN]))
+            ? Event::STATUS_PUBLISHED
+            : Event::STATUS_PENDING_REVIEW;
+        $data['published_at'] = $data['status'] === Event::STATUS_PUBLISHED ? now() : null;
 
-        return to_route('dashboard')->with('status', 'Your event has been submitted for review. We will publish it once it is approved.');
+        $event = Event::create($data);
+        $user->promoteToOrganizer();
+
+        return to_route('host.events.index')->with('status', $event->isPublished()
+            ? 'Your event is live. Creating it was free — share it and start taking registrations.'
+            : 'Your paid event has been submitted for review. Creating it was free; Soirra only takes a ticket fee on paid tickets once it is live.');
     }
 
     public function edit(Request $request, Event $event): View
     {
         abort_unless($event->user_id === $request->user()->id, 403);
-        abort_unless(in_array($event->status, [Event::STATUS_DRAFT, Event::STATUS_PENDING_REVIEW], true), 403);
+        abort_unless(in_array($event->status, [Event::STATUS_DRAFT, Event::STATUS_PENDING_REVIEW, Event::STATUS_PUBLISHED], true), 403);
 
         return view('host.events.create', [
             'event' => $event,
@@ -60,15 +73,27 @@ class HostEventController extends Controller
     public function update(Request $request, Event $event): RedirectResponse
     {
         abort_unless($event->user_id === $request->user()->id, 403);
-        abort_unless(in_array($event->status, [Event::STATUS_DRAFT, Event::STATUS_PENDING_REVIEW], true), 403);
+        abort_unless(in_array($event->status, [Event::STATUS_DRAFT, Event::STATUS_PENDING_REVIEW, Event::STATUS_PUBLISHED], true), 403);
 
-        $event->update($this->validatedData($request));
+        $data = $this->validatedData($request, $event);
+        $isFree = $data['event_type'] === Event::TYPE_FREE;
+        $data['status'] = ($isFree || $request->user()->hasAnyRole([User::ROLE_ADMIN]))
+            ? Event::STATUS_PUBLISHED
+            : Event::STATUS_PENDING_REVIEW;
+        $data['published_at'] = $data['status'] === Event::STATUS_PUBLISHED
+            ? ($event->published_at ?? now())
+            : $event->published_at;
 
-        return to_route('host.events.index')->with('status', 'Event updated. It stays in review until approved.');
+        $event->update($data);
+        $request->user()->promoteToOrganizer();
+
+        return to_route('host.events.index')->with('status', $event->fresh()->isPublished()
+            ? 'Event updated and live.'
+            : 'Event updated. Paid events stay in review until approved.');
     }
 
     /** @return array<string, mixed> */
-    private function validatedData(Request $request): array
+    private function validatedData(Request $request, ?Event $existing = null): array
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
@@ -93,7 +118,7 @@ class HostEventController extends Controller
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:min_width=400,min_height=250'],
         ]);
 
-        $data['slug'] = $this->uniqueSlug($data['title']);
+        $data['slug'] = $existing?->slug ?: $this->uniqueSlug($data['title']);
         $data['currency'] = strtoupper($data['currency']);
 
         if ($data['event_type'] === Event::TYPE_FREE) {

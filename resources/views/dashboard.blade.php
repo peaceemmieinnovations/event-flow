@@ -19,8 +19,9 @@
                 </div>
 
                 <div class="ef-dashboard__header-actions">
+                    <x-ui.button :href="route('host.events.create')">Create event — free</x-ui.button>
+                    <a class="ef-button ef-button--secondary" href="{{ route('host.events.index') }}">Host dashboard</a>
                     <a class="ef-button ef-button--secondary" href="{{ route('attendee.tickets') }}">My tickets</a>
-                    <x-ui.button :href="route('events.index')">Explore events</x-ui.button>
                 </div>
             </header>
 
@@ -139,9 +140,12 @@
             @endif
         </div>
     
-            @if (! empty($hostedEvents) && $hostedEvents->isNotEmpty())
-                <section aria-labelledby="hosted-heading">
+            <section aria-labelledby="hosted-heading">
                     <h2 class="ef-heading-md" id="hosted-heading">Events you host</h2>
+                    <p class="ef-meta">Anyone can host on Soirra. Creating an event is free — Soirra only takes a ticket fee on paid tickets.</p>
+                    <p><a class="ef-button ef-button--primary" href="{{ route('host.events.create') }}">Create event — free</a>
+                    <a class="ef-button ef-button--secondary" href="{{ route('host.events.index') }}">Host dashboard</a></p>
+            @if (! empty($hostedEvents) && $hostedEvents->isNotEmpty())
                     <ul class="ef-wallet__list">
                         @foreach ($hostedEvents as $hosted)
                             <li class="ef-wallet__item"><div class="ef-wallet__meta">
@@ -151,7 +155,7 @@
                             <a class="ef-button ef-button--secondary" href="{{ route('host.events.index') }}">Manage</a></li>
                         @endforeach
                     </ul>
-                </section>
             @endif
+            </section>
 </section>
 @endsection

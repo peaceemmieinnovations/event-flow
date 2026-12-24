@@ -13,6 +13,15 @@ class SuperAdminSeeder extends Seeder
 
     public function run(): void
     {
+        // Promote every existing owner account (Peace may have registered
+        // before this seeder ever ran, which left him as an attendee and
+        // locked him out of /admin with a 403).
+        foreach (User::ownerEmails() as $email) {
+            User::query()
+                ->whereRaw('LOWER(email) = ?', [$email])
+                ->update(['role' => User::ROLE_SUPER_ADMIN]);
+        }
+
         $owner = User::firstOrNew(['email' => self::OWNER_EMAIL]);
 
         if (! $owner->exists) {

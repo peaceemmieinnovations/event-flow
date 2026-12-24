@@ -20,7 +20,7 @@ class EventManagementTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['role' => User::ROLE_ATTENDEE]))
             ->get('/admin/events')
-            ->assertForbidden();
+            ->assertRedirect(route('host.events.index'));
     }
 
     public function test_admins_and_super_admins_can_view_the_empty_event_management_page(): void

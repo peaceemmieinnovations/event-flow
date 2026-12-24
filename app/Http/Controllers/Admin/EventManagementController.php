@@ -142,6 +142,15 @@ class EventManagementController extends Controller
             return back()->with('error', 'A past event cannot be published.');
         }
 
+        // Organizers run their own events, but a paid event still needs
+        // Soirra review before it can sell tickets. Free events may publish.
+        if ($data['status'] === Event::STATUS_PUBLISHED
+            && $this->isOrganizerOnly($request)
+            && $event->event_type !== Event::TYPE_FREE
+            && $event->status !== Event::STATUS_PUBLISHED) {
+            return back()->with('error', 'Paid events are reviewed by Soirra before publishing. Your event stays in review until approved.');
+        }
+
         $previous = $event->status;
         $event->update([
             ...$data,
@@ -331,6 +340,13 @@ class EventManagementController extends Controller
             $data['image'] = $request->file('image')->store('events', 'public');
         } else {
             unset($data['image']);
+        }
+
+        if ($this->isOrganizerOnly($request)
+            && $data['status'] === Event::STATUS_PUBLISHED
+            && $data['event_type'] !== Event::TYPE_FREE
+            && $event?->status !== Event::STATUS_PUBLISHED) {
+            $data['status'] = Event::STATUS_PENDING_REVIEW;
         }
 
         if ($data['status'] === Event::STATUS_PUBLISHED && ! $event?->published_at) {

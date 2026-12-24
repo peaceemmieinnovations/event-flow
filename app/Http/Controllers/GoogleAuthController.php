@@ -107,6 +107,8 @@ class GoogleAuthController extends Controller
             ])->save();
         }
 
+        $user->promoteOwnerIfVerified();
+
         Auth::login($user, remember: true);
         $request->session()->regenerate();
 

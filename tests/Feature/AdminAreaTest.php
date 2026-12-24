@@ -43,14 +43,14 @@ class AdminAreaTest extends TestCase
         }
     }
 
-    public function test_attendees_are_forbidden_from_every_admin_screen(): void
+    public function test_attendees_are_sent_to_their_host_dashboard_from_admin_screens(): void
     {
         $attendee = User::factory()->attendee()->create();
 
         foreach ($this->screens() as [$route, $params]) {
             $this->actingAs($attendee)
                 ->get(route($route, $params()))
-                ->assertForbidden("Attendees must not reach {$route}.");
+                ->assertRedirect(route('host.events.index'), "Attendees must not reach {$route}; they get their host dashboard instead of a bare 403.");
         }
     }
 
@@ -104,10 +104,10 @@ class AdminAreaTest extends TestCase
         [$event, $registration, $payment] = $this->fixtures();
         $attendee = User::factory()->attendee()->create();
 
-        $this->actingAs($attendee)->get(route('admin.events.edit', $event))->assertForbidden();
-        $this->actingAs($attendee)->get(route('admin.events.analytics', $event))->assertForbidden();
-        $this->actingAs($attendee)->get(route('admin.registrations.show', $registration))->assertForbidden();
-        $this->actingAs($attendee)->get(route('admin.payments.show', $payment))->assertForbidden();
+        $this->actingAs($attendee)->get(route('admin.events.edit', $event))->assertRedirect(route('host.events.index'));
+        $this->actingAs($attendee)->get(route('admin.events.analytics', $event))->assertRedirect(route('host.events.index'));
+        $this->actingAs($attendee)->get(route('admin.registrations.show', $registration))->assertRedirect(route('host.events.index'));
+        $this->actingAs($attendee)->get(route('admin.payments.show', $payment))->assertRedirect(route('host.events.index'));
         $this->actingAs($attendee)
             ->patch(route('admin.registrations.status', $registration), ['status' => 'cancelled'])
             ->assertForbidden();

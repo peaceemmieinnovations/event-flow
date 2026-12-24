@@ -59,6 +59,7 @@ class AuthController extends Controller
         }
 
         $request->session()->regenerate();
+        $request->user()?->promoteOwnerIfVerified();
 
         return redirect()->intended(route('dashboard'));
     }

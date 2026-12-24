@@ -44,7 +44,7 @@ class CheckInFlowTest extends TestCase
 
         $this->actingAs(User::factory()->attendee()->create())
             ->get(route('admin.tickets.checkin', $event))
-            ->assertForbidden();
+            ->assertRedirect(route('host.events.index'));
     }
 
     public function test_the_door_screen_is_available_to_staff(): void

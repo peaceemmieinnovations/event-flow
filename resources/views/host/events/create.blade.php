@@ -8,11 +8,11 @@
             <div>
                 <p class="ef-eyebrow">For event hosts</p>
                 <h1 class="ef-heading-xl">Bring your next gathering to life.</h1>
-                <p class="ef-lead">Submit your event in a few minutes. Our team reviews every listing before it goes live, keeping Soirra useful and trusted.</p>
+                <p class="ef-lead">Anyone can create an event on Soirra, and creating it is free. Free events go live straight away. Paid events are reviewed first, and Soirra only takes a ticket fee on paid tickets.</p>
             </div>
             <aside class="ef-host-hero__note">
-                <span class="ef-host-hero__number">2.5% + ₦50</span>
-                <p>Service fee on paid tickets only. Free events stay free to list.</p>
+                <span class="ef-host-hero__number">Free to create</span>
+                <p>No listing fee, ever. Ticket fee only: 2.5% + ₦50 per paid order, capped at ₦750. Free tickets cost nothing.</p>
             </aside>
         </div>
     </section>
@@ -23,8 +23,8 @@
                 @if (! empty($editing)) @method('PUT') @endif
                 @csrf
                 <div class="ef-host-review-banner">
-                    <strong>Every event is reviewed before publishing.</strong>
-                    <span>You'll receive an update after the Soirra team has checked your details.</span>
+                    <strong>Free events publish instantly. Paid events are reviewed first.</strong>
+                    <span>Creating your event costs nothing either way — Soirra only earns the ticket fee when a paid ticket sells.</span>
                 </div>
 
                 <section class="ef-panel">

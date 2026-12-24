@@ -45,6 +45,7 @@
                         <a class="ef-navigation__link ef-navigation__link--utility" href="{{ route('login') }}">Log in</a>
                         <x-ui.button :href="route('register')" class="ef-navigation__cta">Create account</x-ui.button>
                     @else
+                        <a class="ef-navigation__link ef-navigation__link--utility" href="{{ route('host.events.create') }}" @if (request()->routeIs('host.events.create')) aria-current="page" @endif>Create event</a>
                         <a class="ef-navigation__link ef-navigation__link--utility" href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard', 'attendee.*')) aria-current="page" @endif>Dashboard</a>
                         @if (auth()->user()->isStaff())
                             <a class="ef-navigation__link ef-navigation__link--utility" href="{{ route('admin.dashboard') }}" @if (request()->routeIs('admin.*')) aria-current="page" @endif>Admin</a>
@@ -55,6 +56,8 @@
                                 <p>{{ auth()->user()->email }}</p>
                                 <ul class="ef-account-menu__links">
                                     <li><a href="{{ route('dashboard') }}">Dashboard</a></li>
+                                    <li><a href="{{ route('host.events.create') }}">Create event — free</a></li>
+                                    <li><a href="{{ route('host.events.index') }}">Host dashboard</a></li>
                                     <li><a href="{{ route('attendee.tickets') }}">My tickets</a></li>
                                     <li><a href="{{ route('planner.index') }}">AI planner</a></li>
                                     @if (auth()->user()->isStaff())
@@ -103,6 +106,8 @@
                         <a class="ef-mobile-menu__login" href="{{ route('login') }}" data-mobile-menu-link>Log in</a>
                         <x-ui.button :href="route('register')" class="ef-mobile-menu__cta" data-mobile-menu-link>Create account</x-ui.button>
                     @else
+                        <a class="ef-mobile-menu__login" href="{{ route('host.events.create') }}" data-mobile-menu-link>Create event — free</a>
+                        <a class="ef-mobile-menu__login" href="{{ route('host.events.index') }}" data-mobile-menu-link>Host dashboard</a>
                         <a class="ef-mobile-menu__login" href="{{ route('dashboard') }}" data-mobile-menu-link>Dashboard</a>
                         <a class="ef-mobile-menu__login" href="{{ route('attendee.tickets') }}" data-mobile-menu-link>My tickets</a>
                         @if (auth()->user()->isStaff())
@@ -161,6 +166,8 @@
                                 <li><a href="{{ route('register') }}">Create account</a></li>
                             @else
                                 <li><a href="{{ route('dashboard') }}">Dashboard</a></li>
+                                <li><a href="{{ route('host.events.create') }}">Create event — free</a></li>
+                                <li><a href="{{ route('host.events.index') }}">Host dashboard</a></li>
                                 <li><a href="{{ route('attendee.tickets') }}">My tickets</a></li>
                                 @if (auth()->user()->isStaff())
                                     <li><a href="{{ route('admin.dashboard') }}">Admin workspace</a></li>
@@ -175,7 +182,7 @@
             <div class="ef-site-footer__cta">
                 <div>
                     <p class="ef-eyebrow">Host something</p>
-                    <p class="ef-lead">Create an event, take payments, and run the door from one workspace.</p>
+                    <p class="ef-lead">Creating an event is free. Soirra only takes a ticket fee on paid tickets.</p>
                 </div>
                 <x-ui.button :href="auth()->check() ? route('host.events.create') : route('register')">
                     {{ auth()->check() ? 'Create an event' : 'Become a host' }}

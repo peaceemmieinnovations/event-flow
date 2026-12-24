@@ -205,12 +205,13 @@ class PlannerController extends Controller
             'event_type' => $breakEven > 0 ? Event::TYPE_PAID : Event::TYPE_FREE,
             'price_amount' => $breakEven,
             'currency' => $plan->currency,
-            'status' => $request->user()->hasAnyRole(['admin', 'organizer']) ? Event::STATUS_PUBLISHED : Event::STATUS_PENDING_REVIEW,
-            'published_at' => $request->user()->hasAnyRole(['admin', 'organizer']) ? now() : null,
+            'status' => ($breakEven <= 0 || $request->user()->hasAnyRole(['admin'])) ? Event::STATUS_PUBLISHED : Event::STATUS_PENDING_REVIEW,
+            'published_at' => ($breakEven <= 0 || $request->user()->hasAnyRole(['admin'])) ? now() : null,
             'user_id' => $request->user()->id,
         ]);
 
         $plan->update(['event_id' => $event->id]);
+        $request->user()->promoteToOrganizer();
 
         return to_route('planner.show', $plan)
             ->with('status', $event->isPublished() ? 'Your complete event is published — tickets, flyer copy, run sheet and check-in are ready.' : 'Event created from your complete plan and submitted for review.');

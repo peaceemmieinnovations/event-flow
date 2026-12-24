@@ -83,6 +83,41 @@ class User extends Authenticatable
         return $this->hasAnyRole(self::STAFF_ROLES);
     }
 
+    /** @return list<string> */
+    public static function ownerEmails(): array
+    {
+        return (array) config('soirra.owner_emails', []);
+    }
+
+    public function isOwnerEmail(): bool
+    {
+        return in_array(strtolower(trim($this->email)), self::ownerEmails(), true);
+    }
+
+    /**
+     * The owner is always super admin — but only once the email is proven
+     * to belong to them, so nobody can register the owner's email first
+     * and inherit the platform.
+     */
+    public function promoteOwnerIfVerified(): void
+    {
+        if ($this->isOwnerEmail() && $this->email_verified_at !== null && ! $this->isSuperAdmin()) {
+            $this->forceFill(['role' => self::ROLE_SUPER_ADMIN])->save();
+        }
+    }
+
+    /**
+     * Anyone who creates an event becomes an organizer, which opens the
+     * scoped organizer/host dashboard (their own events only). Admins and
+     * the owner are never demoted.
+     */
+    public function promoteToOrganizer(): void
+    {
+        if ($this->role === self::ROLE_ATTENDEE) {
+            $this->forceFill(['role' => self::ROLE_ORGANIZER])->save();
+        }
+    }
+
     public function roleLabel(): string
     {
         return match ($this->role) {
