@@ -34,18 +34,38 @@ class MoneyMovementService{
   return $p;
  }
  public function refund(Payment $payment,int $amount,string $reason):Refund{
-  if($payment->status!==Payment::STATUS_SUCCESSFUL) throw new \DomainException('Only successful payments can be refunded.');
-  $already=(int)Refund::where('payment_id',$payment->id)->whereIn('status',['approved','processed'])->sum('amount');
-  if($amount<=0||$already+$amount>$payment->amount) throw new \DomainException('Refund exceeds payment.');
-  $refund=Refund::create(['payment_id'=>$payment->id,'registration_id'=>$payment->registration_id,'amount'=>$amount,'currency'=>$payment->currency,'reason'=>$reason,'status'=>'requested']);
+  $refund=\Illuminate\Support\Facades\DB::transaction(function()use($payment,$amount,$reason){
+   $locked=Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+   if($locked->status!==Payment::STATUS_SUCCESSFUL) throw new \DomainException('Only successful payments can be refunded.');
+   $already=(int)Refund::where('payment_id',$locked->id)->whereIn('status',['requested','processing','approved','processed'])->sum('amount');
+   if($amount<=0||$already+$amount>$locked->amount) throw new \DomainException('Refund exceeds payment.');
+   return Refund::create(['payment_id'=>$locked->id,'registration_id'=>$locked->registration_id,'amount'=>$amount,'currency'=>$locked->currency,'reason'=>$reason,'status'=>'requested']);
+  });
   $secret=config('services.paystack.secret_key');
   if(filled($secret)&&$payment->gateway==='paystack'){
-   $data=Http::withToken($secret)->acceptJson()->post('https://api.paystack.co/refund',[
-    'transaction'=>$payment->reference,'amount'=>$amount,'customer_note'=>$reason])->throw()->json('data');
+   try{
+    $data=Http::withToken($secret)->acceptJson()->post('https://api.paystack.co/refund',[
+     'transaction'=>$payment->reference,'amount'=>$amount,'customer_note'=>$reason])->throw()->json('data');
+   }catch(\Throwable $e){ $refund->update(['status'=>'failed']); throw $e; }
    $refund->update(['status'=>'processed','gateway_reference'=>(string)($data['id']??'')]);
-   if($already+$amount>=$payment->amount){ $payment->update(['status'=>Payment::STATUS_REFUNDED]);
-     $payment->registration->update(['status'=>Registration::STATUS_CANCELLED]);
-     $payment->registration->tickets()->update(['status'=>'cancelled']); }
+   $total=(int)Refund::where('payment_id',$payment->id)->whereIn('status',['approved','processed'])->sum('amount');
+   if($total>=$payment->amount){ $payment->update(['status'=>Payment::STATUS_REFUNDED]);
+     $reg=$payment->registration; app(PricingService::class)->release($reg); app(SeatService::class)->release($reg,true);
+     $reg->update(['status'=>Registration::STATUS_CANCELLED]); $reg->tickets()->update(['status'=>'cancelled']); }
+  }
+  return $refund;
+ }
+ /** Captured at gateway but order cancelled/expired/already paid: queue+attempt full refund, never confirm. Idempotent per payment. */
+ public function refundLateCapture(Payment $payment,string $reason):Refund{
+  $refund=Refund::firstOrCreate(['payment_id'=>$payment->id,'reason'=>$reason],
+   ['registration_id'=>$payment->registration_id,'amount'=>$payment->amount,'currency'=>$payment->currency,'status'=>'requested']);
+  if($refund->status==='processed') return $refund;
+  $secret=config('services.paystack.secret_key');
+  if(filled($secret)&&$payment->gateway==='paystack'){
+   try{ $data=Http::withToken($secret)->acceptJson()->post('https://api.paystack.co/refund',[
+     'transaction'=>$payment->reference,'amount'=>(int)$payment->amount,'customer_note'=>$reason])->throw()->json('data');
+    $refund->update(['status'=>'processed','gateway_reference'=>(string)($data['id']??'')]);
+   }catch(\Throwable $e){ \Illuminate\Support\Facades\Log::warning('Late-capture auto-refund failed; refund stays requested for manual processing.',['payment_reference'=>$payment->reference,'error'=>$e->getMessage()]); }
   }
   return $refund;
  }

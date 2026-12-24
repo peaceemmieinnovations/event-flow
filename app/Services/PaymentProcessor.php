@@ -124,12 +124,22 @@ class PaymentProcessor
                 ->where('status', Payment::STATUS_SUCCESSFUL)
                 ->whereKeyNot($locked->id)->exists();
 
-            if ($alreadyPaid || $registration->isCancelled() || $registration->event->isCancelled()) {
+            $stalePending = $registration->isPending() && $registration->registered_at && $registration->registered_at->lt(now()->subMinutes(30));
+            if ($alreadyPaid || $registration->isCancelled() || $registration->event->isCancelled() || $stalePending || $registration->status === Registration::STATUS_PENDING_APPROVAL) {
                 Log::warning('Refused to settle payment for cancelled or already-paid registration.', [
                     'payment_reference' => $locked->reference,
                     'registration_id' => $registration->id,
                 ]);
                 $locked->update(['metadata' => $this->gateway->safeMetadata($data)]);
+                if ($stalePending && ! $alreadyPaid) {
+                    app(PricingService::class)->release($registration);
+                    app(SeatService::class)->release($registration, true);
+                    $registration->update(['status' => Registration::STATUS_CANCELLED]);
+                }
+                // Money was captured: auto-refund (or queue requested refund if gateway key absent/fails).
+                if ($registration->status !== Registration::STATUS_PENDING_APPROVAL) {
+                    app(MoneyMovementService::class)->refundLateCapture($locked, 'Late payment auto-refund: order cancelled, expired or already paid');
+                }
 
                 throw new \DomainException('Payment refused: registration cancelled or already paid.');
             }
