@@ -40,9 +40,10 @@ class SeatService{
  public function releaseExpired(Event $event):void{
   TableSeat::where('event_id',$event->id)->where('status','reserved')->whereNull('registration_id')
    ->where('held_until','<',now())->update(['status'=>'available','hold_token'=>null,'held_until'=>null]);
+  app(ExpirePendingService::class)->expireEvent($event);
  }
- public function release(Registration $r):void{
-  TableSeat::where('registration_id',$r->id)->where('status','!=','sold')
+ public function release(Registration $r,bool $includeSold=false):void{
+  TableSeat::where('registration_id',$r->id)->when(!$includeSold,fn($q)=>$q->where('status','!=','sold'))
    ->update(['status'=>'available','registration_id'=>null,'ticket_id'=>null,'hold_token'=>null,'held_until'=>null]);
  }
 }

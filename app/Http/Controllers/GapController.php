@@ -63,7 +63,7 @@ class GapController extends Controller{
   return back()->with('status','Registration approved.');
  }
  public function reject(Request $r,Registration $registration){ $this->own($r,$registration->event); abort_unless($registration->status===Registration::STATUS_PENDING_APPROVAL,409);
-  $registration->update(['approval_status'=>'rejected','status'=>Registration::STATUS_CANCELLED]); return back()->with('status','Registration rejected.'); }
+  app(\App\Services\PricingService::class)->release($registration); app(\App\Services\SeatService::class)->release($registration,true); $registration->update(['approval_status'=>'rejected','status'=>Registration::STATUS_CANCELLED]); return back()->with('status','Registration rejected.'); }
  public function storeIntegration(Request $r){
   $d=$r->validate(['provider'=>'required|string|max:40','webhook_url'=>'required|url','events'=>'nullable|array']);
   $secret='whsec_'.Str::random(40);

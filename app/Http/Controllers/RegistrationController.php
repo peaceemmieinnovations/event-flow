@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
-use App\Models\{PromoCode,Registration,TicketTier,Upsell};
+use App\Models\{EventTable,PromoCode,Registration,TableSeat,TicketTier,Upsell};
 use App\Services\PricingService;
 use App\Services\CommunicationService;
 use App\Services\PaymentProcessor;
@@ -87,6 +87,9 @@ class RegistrationController extends Controller
             ]);
         }
 
+        // Lazy expiry: stale pending orders release inventory/seats before capacity checks.
+        app(\App\Services\ExpirePendingService::class)->expireEvent($event);
+
         try {
             $registration = DB::transaction(function () use ($event, $data, $request, $attendees, $buyerAttending, $emails): Registration {
                 /** @var Event $locked */
@@ -132,7 +135,9 @@ class RegistrationController extends Controller
                     throw new HttpException(422,'Pick one seat per attendee ('.count($attendees).' needed, '.count($seatIds).' picked).');
                 }
                 if (count($seatIds) !== count($data['seat_ids'] ?? [])) throw new HttpException(422,'Each seat can only be picked once.');
-                $quote=app(PricingService::class)->quote($locked,count($attendees),$tier,$promo,$upsellRows);
+                $tables=$seatIds?EventTable::where('event_id',$locked->id)->whereIn('id',TableSeat::where('event_id',$locked->id)->whereIn('id',$seatIds)->pluck('event_table_id'))->get()->all():[];
+                if($seatIds && TableSeat::where('event_id',$locked->id)->whereIn('id',$seatIds)->count()!==count($seatIds)) throw new HttpException(422,'Some seats do not exist.');
+                $quote=app(PricingService::class)->quote($locked,count($attendees),$tier,$promo,$upsellRows,$tables);
                 $registration = $locked->registrations()->create([
                     'first_name' => $data['first_name'],
                     'last_name' => $data['last_name'],
@@ -154,6 +159,7 @@ class RegistrationController extends Controller
                 ]);
                 if($seatIds){ if(count($seatIds)!==count($attendees)) throw new HttpException(422,'Pick one seat per attendee.'); app(\App\Services\SeatService::class)->assign($registration,$seatIds,$data['hold_token']??null); }
                 foreach($upsellRows as $u){ $registration->upsellItems()->create(['upsell_id'=>$u['model']->id,'quantity'=>$u['quantity'],'amount'=>$u['model']->price_amount*$u['quantity']]); }
+                app(PricingService::class)->reserve($registration);
                 return $registration;
             });
         } catch (HttpException|\DomainException $exception) {

@@ -11,7 +11,7 @@
                 <p class="ef-lead">Submit your event in a few minutes. Our team reviews every listing before it goes live, keeping Soirra useful and trusted.</p>
             </div>
             <aside class="ef-host-hero__note">
-                <span class="ef-host-hero__number">3-10%</span>
+                <span class="ef-host-hero__number">2.5% + ₦50</span>
                 <p>Service fee on paid tickets only. Free events stay free to list.</p>
             </aside>
         </div>
@@ -66,7 +66,7 @@
                 </section>
 
                 <section class="ef-panel">
-                    <header class="ef-panel__header"><h2 class="ef-heading-md">Tickets and host contact</h2><p class="ef-meta">We deduct a 3-10% service fee from successfully paid tickets, based on the event plan.</p></header>
+                    <header class="ef-panel__header"><h2 class="ef-heading-md">Tickets and host contact</h2><p class="ef-meta">We deduct a 2.5% + ₦50 service fee per paid order, capped at ₦750.</p></header>
                     <div class="ef-form__grid">
                         <div class="ef-field"><label class="ef-label" for="event_type">Event type</label><select class="ef-select" id="event_type" name="event_type" data-pricing-type><option value="free" @selected(old('event_type', $event->event_type ?: 'free') === 'free')>Free</option><option value="paid" @selected(old('event_type', $event->event_type) === 'paid')>Paid</option></select></div>
                         <div class="ef-field" data-pricing-field><label class="ef-label" for="price_amount">Ticket price</label><input class="ef-input" id="price_amount" name="price_amount" type="number" min="0.01" step="0.01" value="{{ old('price_amount', $event->price_amount ? $event->priceInMajorUnits() : null) }}" placeholder="0.00">@error('price_amount')<p class="ef-field__error">{{ $message }}</p>@enderror</div>
