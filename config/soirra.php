@@ -2,13 +2,9 @@
 
 return [
     /*
-    | Soirra owner accounts. These emails are promoted to super_admin once
-    | the email is verified (Google sign-in or a verified account), and any
-    | existing account with one of these emails is promoted by migration.
-    | Override in production with SOIRRA_OWNER_EMAILS (comma separated).
+    | Peace is Soirra's only admin and only super admin. This is fixed in
+    | code (not env-configurable) so no other account can be promoted.
+    | Organizers are separate and remain scoped to their own events.
     */
-    'owner_emails' => array_values(array_filter(array_map(
-        fn (string $email): string => strtolower(trim($email)),
-        explode(',', (string) env('SOIRRA_OWNER_EMAILS', 'peaceemmieinnovations@gmail.com,peacefolorunso86@gmail.com')),
-    ))),
+    'owner_emails' => ['peaceemmieinnovations@gmail.com'],
 ];

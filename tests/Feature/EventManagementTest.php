@@ -23,10 +23,10 @@ class EventManagementTest extends TestCase
             ->assertRedirect(route('host.events.index'));
     }
 
-    public function test_admins_and_super_admins_can_view_the_empty_event_management_page(): void
+    public function test_only_peace_super_admin_can_view_the_empty_event_management_page(): void
     {
-        foreach ([User::ROLE_ADMIN, User::ROLE_SUPER_ADMIN] as $role) {
-            $this->actingAs(User::factory()->create(['role' => $role]))
+        foreach ([User::ROLE_SUPER_ADMIN] as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role, 'email' => 'peaceemmieinnovations@gmail.com']))
                 ->get('/admin/events')
                 ->assertOk()
                 ->assertSee('No events yet');
@@ -43,7 +43,7 @@ class EventManagementTest extends TestCase
             'slug' => 'design-assembly',
         ]);
 
-        $this->actingAs(User::factory()->create(['role' => User::ROLE_ADMIN]))
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_ORGANIZER]))
             ->get('/admin/events')
             ->assertOk()
             ->assertSee($event->title)

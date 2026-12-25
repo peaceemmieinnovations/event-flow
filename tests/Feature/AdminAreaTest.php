@@ -54,11 +54,11 @@ class AdminAreaTest extends TestCase
         }
     }
 
-    public function test_organizers_and_admins_can_open_every_admin_screen(): void
+    public function test_organizers_can_open_every_admin_screen(): void
     {
         [$event, $registration] = $this->fixtures();
 
-        foreach ([User::factory()->organizer(), User::factory()->admin()] as $factory) {
+        foreach ([User::factory()->organizer(), User::factory()->organizer()] as $factory) {
             $staff = $factory->create();
 
             foreach ($this->screens() as [$route, $params]) {
@@ -76,7 +76,7 @@ class AdminAreaTest extends TestCase
         // The middleware names admin and organizer only; super_admin must be
         // admitted as well, or the top-level role cannot administer anything.
         foreach ($this->screens() as [$route, $params]) {
-            $this->actingAs(User::factory()->superAdmin()->create())
+            $this->actingAs(User::factory()->superAdmin()->create(['email' => 'peaceemmieinnovations@gmail.com']))
                 ->get(route($route, $params()))
                 ->assertOk("Super admins must be able to open {$route}.");
         }
@@ -86,16 +86,16 @@ class AdminAreaTest extends TestCase
     {
         [$event, $registration, $payment] = $this->fixtures();
 
-        $this->actingAs(User::factory()->admin()->create())
+        $this->actingAs(User::factory()->organizer()->create())
             ->get(route('admin.events.edit', $event))->assertOk();
 
-        $this->actingAs(User::factory()->admin()->create())
+        $this->actingAs(User::factory()->organizer()->create())
             ->get(route('admin.events.analytics', $event))->assertOk();
 
-        $this->actingAs(User::factory()->admin()->create())
+        $this->actingAs(User::factory()->organizer()->create())
             ->get(route('admin.registrations.show', $registration))->assertOk();
 
-        $this->actingAs(User::factory()->admin()->create())
+        $this->actingAs(User::factory()->organizer()->create())
             ->get(route('admin.payments.show', $payment))->assertOk();
     }
 

@@ -13,14 +13,18 @@ class SuperAdminSeeder extends Seeder
 
     public function run(): void
     {
-        // Promote every existing owner account (Peace may have registered
-        // before this seeder ever ran, which left him as an attendee and
-        // locked him out of /admin with a 403).
-        foreach (User::ownerEmails() as $email) {
-            User::query()
-                ->whereRaw('LOWER(email) = ?', [$email])
-                ->update(['role' => User::ROLE_SUPER_ADMIN]);
-        }
+        // Peace is the only admin/super admin. Demote every other account
+        // carrying those roles: hosts keep scoped organizer access to
+        // their own events, everyone else returns to attendee.
+        User::query()
+            ->whereIn('role', [User::ROLE_ADMIN, User::ROLE_SUPER_ADMIN])
+            ->whereRaw('LOWER(email) <> ?', [self::OWNER_EMAIL])
+            ->whereHas('hostedEvents')
+            ->update(['role' => User::ROLE_ORGANIZER]);
+        User::query()
+            ->whereIn('role', [User::ROLE_ADMIN, User::ROLE_SUPER_ADMIN])
+            ->whereRaw('LOWER(email) <> ?', [self::OWNER_EMAIL])
+            ->update(['role' => User::ROLE_ATTENDEE]);
 
         $owner = User::firstOrNew(['email' => self::OWNER_EMAIL]);
 

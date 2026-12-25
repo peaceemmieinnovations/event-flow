@@ -43,7 +43,7 @@ class User extends Authenticatable
      *
      * @var list<string>
      */
-    public const STAFF_ROLES = [self::ROLE_ADMIN, self::ROLE_ORGANIZER];
+    public const STAFF_ROLES = [self::ROLE_ORGANIZER];
 
     /**
      * Get the attributes that should be cast.
@@ -67,12 +67,20 @@ class User extends Authenticatable
     /** @param  array<int|string, string>  $roles */
     public function hasAnyRole(array $roles): bool
     {
-        return $this->isSuperAdmin() || $this->hasRole($roles);
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        // Admin/super-admin authority belongs only to Peace's owner email,
+        // even if a stale database row still carries one of those roles.
+        $roles = array_diff($roles, [self::ROLE_ADMIN, self::ROLE_SUPER_ADMIN]);
+
+        return $roles !== [] && $this->hasRole($roles);
     }
 
     public function isSuperAdmin(): bool
     {
-        return $this->hasRole(self::ROLE_SUPER_ADMIN);
+        return $this->isOwnerEmail() && $this->hasRole(self::ROLE_SUPER_ADMIN);
     }
 
     /**
@@ -86,7 +94,7 @@ class User extends Authenticatable
     /** @return list<string> */
     public static function ownerEmails(): array
     {
-        return (array) config('soirra.owner_emails', []);
+        return ['peaceemmieinnovations@gmail.com'];
     }
 
     public function isOwnerEmail(): bool

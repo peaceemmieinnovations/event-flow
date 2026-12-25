@@ -90,12 +90,28 @@ class SoirraRolesHostTest extends TestCase
     {
         $this->post(route('register'), [
             'name' => 'Not Peace',
-            'email' => 'peacefolorunso86@gmail.com',
+            'email' => 'peaceemmieinnovations@gmail.com',
             'password' => 'password123',
             'password_confirmation' => 'password123',
         ]);
 
         $this->assertSame(User::ROLE_ATTENDEE, User::sole()->role);
+    }
+
+    public function test_peace_is_the_only_admin_and_super_admin(): void
+    {
+        $otherSuper = User::factory()->create(['email' => 'peacefolorunso86@gmail.com', 'role' => User::ROLE_SUPER_ADMIN]);
+        $otherAdmin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        Event::factory()->create(['user_id' => $otherAdmin->id]);
+
+        (new SuperAdminSeeder)->run();
+
+        $this->assertSame(User::ROLE_ATTENDEE, $otherSuper->fresh()->role);
+        $this->assertSame(User::ROLE_ORGANIZER, $otherAdmin->fresh()->role);
+        $this->assertFalse($otherSuper->fresh()->isSuperAdmin());
+        $this->assertFalse($otherAdmin->fresh()->hasAnyRole([User::ROLE_ADMIN]));
+        $this->assertSame(1, User::whereIn('role', [User::ROLE_ADMIN, User::ROLE_SUPER_ADMIN])->count());
+        $this->assertSame('peaceemmieinnovations@gmail.com', User::where('role', User::ROLE_SUPER_ADMIN)->sole()->email);
     }
 
     public function test_attendee_opening_admin_lands_on_host_dashboard_not_403(): void

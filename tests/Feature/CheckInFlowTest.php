@@ -16,7 +16,7 @@ class CheckInFlowTest extends TestCase
 
     private function staff(): User
     {
-        return User::factory()->admin()->create();
+        return User::factory()->organizer()->create();
     }
 
     /**
@@ -230,7 +230,7 @@ class CheckInFlowTest extends TestCase
     {
         [$event, , $ticket] = $this->scenario();
 
-        $this->actingAs(User::factory()->superAdmin()->create())
+        $this->actingAs(User::factory()->superAdmin()->create(['email' => 'peaceemmieinnovations@gmail.com']))
             ->postJson(route('admin.tickets.checkin.process', $event), ['code' => $ticket->token])
             ->assertOk()
             ->assertJsonPath('state', CheckInService::STATE_CHECKED_IN);

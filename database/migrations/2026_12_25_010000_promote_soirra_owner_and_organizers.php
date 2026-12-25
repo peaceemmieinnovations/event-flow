@@ -20,7 +20,7 @@ return new class extends Migration
 
         $ownerEmails = array_values(array_filter(array_map(
             fn (string $email): string => strtolower(trim($email)),
-            explode(',', (string) env('SOIRRA_OWNER_EMAILS', 'peaceemmieinnovations@gmail.com,peacefolorunso86@gmail.com')),
+            explode(',', (string) env('SOIRRA_OWNER_EMAILS', 'peaceemmieinnovations@gmail.com')),
         )));
 
         foreach ($ownerEmails as $email) {
